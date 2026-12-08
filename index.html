@@ -1,0 +1,2717 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iHARP Open Science Catalog | Polar Data, Models &amp; Repositories</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Inter Font & Font Awesome Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Prevent Dark Mode Flash on Load -->
+    <script>
+        if (localStorage.getItem('iharp_theme') === 'dark' || (!('iharp_theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            document.documentElement.classList.add('dark');
+        } else {
+            document.documentElement.classList.remove('dark');
+        }
+    </script>
+
+    <!-- Tailwind Design Tokens & Polar Science Theme -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                    },
+                    colors: {
+                        polar: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0b2545',
+                            950: '#07172c',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Subtle scrollbar and line-clamp polish */
+        body {
+            font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        }
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #334155;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors duration-200 antialiased">
+
+    <!-- ========================================================= -->
+    <!-- TOP NAVIGATION BAR                                        -->
+    <!-- ========================================================= -->
+    <header class="sticky top-0 z-40 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <!-- Brand Identity -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <!-- Official iHARP Institute Logo -->
+                    <div class="h-11 px-2 py-1 rounded-xl bg-white border border-slate-200 dark:border-slate-700 shadow-sm flex items-center justify-center shrink-0 overflow-hidden">
+                        <img
+                            src="iharp-logo.jpg"
+                            alt="iHARP NSF HDR Institute Logo"
+                            class="h-full w-auto max-w-[110px] object-contain"
+                            onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='https://github.com/iharp-institute.png';}else if(this.dataset.fb==='1'){this.dataset.fb='2';this.src='https://placehold.co/120x48/0b2545/ffffff?text=iHARP';}"
+                        >
+                    </div>
+                    <div class="truncate">
+                        <div class="flex items-center gap-2">
+                            <span class="text-lg font-extrabold tracking-tight text-polar-900 dark:text-white">iHARP Catalog</span>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-polar-100 text-polar-800 dark:bg-polar-900/70 dark:text-polar-200 border border-polar-200 dark:border-polar-800">
+                                NSF HDR #2118285
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate hidden sm:block">
+                            Open Science Portal for Polar GitHub &amp; Zenodo Artifacts
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Utility Controls -->
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <!-- Live Sync Status Indicator -->
+                    <button id="sync-api-btn" type="button" onclick="syncLiveApis(true)" class="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 transition-colors" title="Fetch live public repositories from GitHub &amp; Zenodo APIs">
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span id="sync-label" class="hidden md:inline">Sync Live APIs</span>
+                        <i id="sync-icon" class="fa-solid fa-rotate text-[11px]"></i>
+                    </button>
+
+                    <!-- Import CSV / JSON / Sheet Modal Trigger (Curator-Only: Hidden from public visitors) -->
+                    <button id="import-data-btn" type="button" onclick="openImportModal()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors" title="Curator Only: Load a published Google Sheet CSV or JSON file">
+                        <i class="fa-solid fa-file-import text-polar-600 dark:text-polar-400"></i>
+                        <span class="hidden sm:inline">Import Data</span>
+                    </button>
+
+                    <!-- Active Curator Session Pill (Visible only when unlocked by authorized curator) -->
+                    <button id="curator-lock-btn" type="button" onclick="lockCuratorTools()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-800 dark:bg-amber-950/70 dark:hover:bg-amber-900/70 dark:text-amber-200 border border-amber-300 dark:border-amber-800 transition-colors" title="Curator session active — click to lock admin tools">
+                        <i class="fa-solid fa-unlock-keyhole text-[11px]"></i>
+                        <span id="curator-lock-label" class="hidden md:inline">Curator</span>
+                    </button>
+
+                    <!-- Governance / Open Science Guide Modal Trigger -->
+                    <button type="button" onclick="openGovernanceModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors" title="View iHARP Open Science Curation Policy &amp; Roadmap">
+                        <i class="fa-solid fa-shield-halved text-indigo-600 dark:text-indigo-400"></i>
+                        <span class="hidden lg:inline">Policy</span>
+                    </button>
+
+                    <!-- Dark Mode Toggle -->
+                    <button id="theme-toggle" type="button" aria-label="Toggle dark mode" class="w-9 h-9 rounded-xl flex items-center justify-center bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-colors">
+                        <i id="theme-icon-sun" class="fa-solid fa-sun hidden text-amber-400"></i>
+                        <i id="theme-icon-moon" class="fa-solid fa-moon hidden text-slate-600"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================= -->
+    <!-- HERO SECTION & LIVE CATALOG TELEMETRY                     -->
+    <!-- ========================================================= -->
+    <section class="relative overflow-hidden bg-gradient-to-br from-polar-950 via-polar-900 to-slate-900 text-white border-b border-slate-800">
+        <!-- Decorative Subtle Grid Overlay -->
+        <div class="absolute inset-0 opacity-10 pointer-events-none" style="background-image: radial-gradient(#38bdf8 1px, transparent 1px); background-size: 24px 24px;"></div>
+
+        <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-12">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+                <!-- Left Intro -->
+                <div class="lg:col-span-7 space-y-4">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-polar-200 text-xs font-medium backdrop-blur-sm">
+                        <i class="fa-solid fa-snowflake text-polar-400"></i>
+                        <span>Harnessing Data &amp; Model Revolution in the Polar Regions</span>
+                    </div>
+                    <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+                        Discover Open Polar Science <span class="text-polar-400">Code, Models &amp; Datasets</span>
+                    </h1>
+                    <p class="text-slate-300 text-sm sm:text-base max-w-2xl leading-relaxed">
+                        A unified, searchable catalog indexing public <strong class="text-white">GitHub repositories</strong>, archival <strong class="text-white">Zenodo DOIs</strong>, and reproducible <strong class="text-white">ML Challenge benchmarks</strong> across the iHARP institute. Inspired by the Imageomics Catalog architecture.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-3 pt-1">
+                        <a href="https://github.com/iharp-institute" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-polar-950 hover:bg-polar-50 font-semibold text-xs sm:text-sm shadow-sm transition-colors">
+                            <i class="fa-brands fa-github text-base"></i>
+                            <span>iharp-institute GitHub</span>
+                        </a>
+                        <a href="https://zenodo.org/communities/iharp/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-100 border border-indigo-400/30 font-semibold text-xs sm:text-sm transition-colors">
+                            <i class="fa-solid fa-box-archive"></i>
+                            <span>iHARP Zenodo Community</span>
+                        </a>
+                        <a href="https://iharp.umbc.edu/github-starter-kit/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 border border-white/15 font-semibold text-xs sm:text-sm transition-colors">
+                            <i class="fa-solid fa-book-open"></i>
+                            <span>Open Science Starter Kit</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Right Live Stats Cards -->
+                <div class="lg:col-span-5 grid grid-cols-2 gap-3 sm:gap-4">
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-medium text-polar-200 uppercase tracking-wider">Public Entries</span>
+                            <i class="fa-solid fa-layer-group text-polar-400"></i>
+                        </div>
+                        <div id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-white">0</div>
+                        <p class="text-[11px] text-slate-300 mt-1">Open &amp; verified artifacts</p>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-medium text-polar-200 uppercase tracking-wider">GitHub Repos</span>
+                            <i class="fa-brands fa-github text-slate-200"></i>
+                        </div>
+                        <div id="stat-github" class="text-2xl sm:text-3xl font-extrabold text-white">0</div>
+                        <p class="text-[11px] text-slate-300 mt-1">Code, models &amp; workflows</p>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-medium text-indigo-200 uppercase tracking-wider">Zenodo DOIs</span>
+                            <i class="fa-solid fa-fingerprint text-indigo-300"></i>
+                        </div>
+                        <div id="stat-zenodo" class="text-2xl sm:text-3xl font-extrabold text-white">0</div>
+                        <p class="text-[11px] text-slate-300 mt-1">Citable archival releases</p>
+                    </div>
+
+                    <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4">
+                        <div class="flex items-center justify-between mb-1">
+                            <span class="text-xs font-medium text-emerald-200 uppercase tracking-wider">Unique Tags</span>
+                            <i class="fa-solid fa-tags text-emerald-300"></i>
+                        </div>
+                        <div id="stat-tags" class="text-2xl sm:text-3xl font-extrabold text-white">0</div>
+                        <p class="text-[11px] text-slate-300 mt-1">Discoverable keywords</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- MAIN CATALOG WORKSPACE                                    -->
+    <!-- ========================================================= -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+
+        <!-- Category / Source Navigation Tabs -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+            <nav id="category-tabs" class="flex flex-wrap gap-2" aria-label="Resource categories">
+                <!-- Rendered dynamically -->
+            </nav>
+
+            <!-- Share Filter State & Export JSON Actions -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="copyShareableUrl()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
+                    <i class="fa-solid fa-link text-polar-600 dark:text-polar-400"></i>
+                    <span>Share View</span>
+                </button>
+                <button type="button" onclick="exportCatalogJson()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 shadow-sm transition-colors">
+                    <i class="fa-solid fa-download text-emerald-600 dark:text-emerald-400"></i>
+                    <span>Export JSON</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Global Search & Faceted Filters Panel -->
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+            <!-- Global Search Bar with Accent Border -->
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                    <i class="fa-solid fa-magnifying-glass text-slate-400"></i>
+                </div>
+                <input
+                    id="search-input"
+                    type="text"
+                    autocomplete="off"
+                    placeholder="Search repositories, Zenodo DOIs, authors, ice-sheet topics, ML challenges, keywords..."
+                    class="w-full pl-11 pr-10 py-3 rounded-xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 text-sm sm:text-base text-slate-900 dark:text-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-polar-500 focus:border-polar-500 transition-all"
+                >
+                <button id="clear-search-btn" type="button" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600 dark:hover:text-slate-200" aria-label="Clear search">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Faceted Filter Controls -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <div>
+                    <label for="filter-domain" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Research Domain</label>
+                    <select id="filter-domain" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-polar-500">
+                        <option value="">All Domains</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filter-year" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Year</label>
+                    <select id="filter-year" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-polar-500">
+                        <option value="">All Years</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="filter-language" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Language / Format</label>
+                    <select id="filter-language" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-polar-500">
+                        <option value="">All Languages &amp; Formats</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="sort-select" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1.5">Sort Results</label>
+                    <select id="sort-select" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-polar-500">
+                        <option value="updated">Recently Updated</option>
+                        <option value="stars">Most Stars / Popularity</option>
+                        <option value="newest">Newest Created</option>
+                        <option value="alpha">Title (A &ndash; Z)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Secondary Filter Row: Popular Tags + Toggle Switches -->
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <!-- Clickable Popular Tag Pills -->
+                <div class="flex items-center flex-wrap gap-1.5">
+                    <span class="text-xs font-semibold text-slate-500 dark:text-slate-400 mr-1"><i class="fa-solid fa-hashtag text-polar-500"></i> Topics:</span>
+                    <div id="popular-tags-bar" class="flex flex-wrap gap-1.5">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+
+                <!-- Toggles: Include Archived & Curator Audit View -->
+                <div class="flex flex-wrap items-center gap-4 shrink-0">
+                    <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                        <input id="toggle-archived" type="checkbox" checked class="w-4 h-4 rounded border-slate-300 text-polar-600 focus:ring-polar-500">
+                        <span>Include Archived</span>
+                    </label>
+                    <label id="curator-toggle-wrap" class="hidden items-center gap-2 text-xs font-medium text-amber-700 dark:text-amber-300 cursor-pointer select-none" title="Curator Only: View private/restricted repositories tracked internally for author opt-in">
+                        <input id="toggle-curator" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500">
+                        <span>Curator Follow-Up Mode</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Active Filter Chips Summary -->
+            <div id="active-filters-bar" class="hidden flex-wrap items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Active Filters:</span>
+                <div id="active-filter-chips" class="flex flex-wrap gap-1.5"></div>
+                <button type="button" onclick="resetAllFilters()" class="ml-auto text-xs font-semibold text-rose-600 hover:text-rose-700 dark:text-rose-400 dark:hover:text-rose-300 underline">
+                    Reset All
+                </button>
+            </div>
+        </div>
+
+        <!-- Curator Mode Warning Banner (Hidden by Default) -->
+        <div id="curator-banner" class="hidden rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+                <i class="fa-solid fa-lock text-amber-600 dark:text-amber-400 mt-0.5"></i>
+                <div class="text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+                    <strong>Curator Follow-Up Preview Active:</strong> Displaying internal tracking placeholders for <em>private/restricted</em> repositories awaiting author publication approval. Per iHARP Open Science Policy, these entries are strictly excluded from public views.
+                </div>
+            </div>
+            <button type="button" onclick="document.getElementById('toggle-curator').click()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shrink-0 transition-colors">
+                Exit Curator Mode
+            </button>
+        </div>
+
+        <!-- Results Header & View Switcher -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+                <h2 id="results-heading" class="text-xl font-bold text-slate-900 dark:text-white">All Public Resources</h2>
+                <p id="results-subtext" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">Showing 0 entries</p>
+            </div>
+
+            <!-- Grid vs List View Switcher -->
+            <div class="inline-flex items-center p-1 rounded-xl bg-slate-200/70 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 self-start sm:self-auto">
+                <button id="view-grid-btn" type="button" onclick="setViewMode('grid')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all">
+                    <i class="fa-solid fa-grip mr-1"></i> Cards
+                </button>
+                <button id="view-list-btn" type="button" onclick="setViewMode('list')" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all">
+                    <i class="fa-solid fa-list mr-1"></i> Compact
+                </button>
+            </div>
+        </div>
+
+        <!-- Catalog Cards Grid -->
+        <div id="catalog-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Dynamically populated -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-12 text-center space-y-3">
+            <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-400 text-2xl">
+                <i class="fa-solid fa-magnifying-glass-minus"></i>
+            </div>
+            <h3 class="text-lg font-bold text-slate-800 dark:text-white">No matching catalog entries</h3>
+            <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md mx-auto">
+                Try broadening your search terms, clearing a tag filter, or switching to the <strong>All Resources</strong> tab.
+            </p>
+            <button type="button" onclick="resetAllFilters()" class="mt-2 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-polar-600 hover:bg-polar-700 text-white text-sm font-semibold transition-colors">
+                <i class="fa-solid fa-rotate-left"></i> Reset All Filters
+            </button>
+        </div>
+
+    </main>
+
+    <!-- ========================================================= -->
+    <!-- FOOTER                                                    -->
+    <!-- ========================================================= -->
+    <footer class="mt-16 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+            <div class="space-y-1">
+                <p class="text-sm font-bold text-slate-800 dark:text-white">
+                    iHARP: NSF HDR Institute for Harnessing Data and Model Revolution in the Polar Regions
+                </p>
+                <p class="text-xs text-slate-500 dark:text-slate-400">
+                    Supported by U.S. National Science Foundation Award #2118285 &bull; Hosted for GitHub Pages &amp; WordPress iframe embedding.
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600 dark:text-slate-300">
+                <a href="https://iharp.umbc.edu/" target="_blank" rel="noopener noreferrer" class="hover:text-polar-600 dark:hover:text-polar-400">iHARP Portal</a>
+                <a href="https://toolkits.iharp.umbc.edu/repositories" target="_blank" rel="noopener noreferrer" class="hover:text-polar-600 dark:hover:text-polar-400">Research Toolkits</a>
+                <a href="https://github.com/iharp-institute" target="_blank" rel="noopener noreferrer" class="hover:text-polar-600 dark:hover:text-polar-400">GitHub</a>
+                <a href="https://zenodo.org/communities/iharp/" target="_blank" rel="noopener noreferrer" class="hover:text-polar-600 dark:hover:text-polar-400">Zenodo</a>
+                <button type="button" onclick="openCuratorAuthModal()" class="inline-flex items-center gap-1 text-slate-400 hover:text-polar-600 dark:hover:text-polar-400 transition-colors" title="Authorized iHARP Curators Only (Ctrl+Shift+K)">
+                    <i class="fa-solid fa-lock text-[10px]"></i>
+                    <span>Curator Access</span>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 1: RECORD DETAILS & CITATION VIEWER                 -->
+    <!-- ========================================================= -->
+    <div id="detail-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+        <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm transition-opacity" onclick="closeModal('detail-modal')"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+            <div class="relative w-full max-w-3xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto">
+                <!-- Modal Header -->
+                <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-start justify-between gap-4">
+                    <div class="min-w-0">
+                        <div id="modal-badges" class="flex flex-wrap items-center gap-2 mb-1.5"></div>
+                        <h3 id="modal-title" class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white break-words"></h3>
+                    </div>
+                    <button type="button" onclick="closeModal('detail-modal')" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-slate-700 transition-colors" aria-label="Close modal">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <!-- Modal Body -->
+                <div id="modal-body" class="p-6 max-h-[75vh] overflow-y-auto space-y-6">
+                    <!-- Dynamically populated -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 2: IMPORT SPREADSHEET CSV / JSON DATA               -->
+    <!-- ========================================================= -->
+    <div id="import-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="import-modal-title">
+        <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeModal('import-modal')"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+            <div class="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto">
+                <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <h3 id="import-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-table text-polar-600 mr-2"></i>Import Spreadsheet CSV or Catalog JSON
+                    </h3>
+                    <button type="button" onclick="closeModal('import-modal')" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+                <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                    <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Supports the <strong>Automated Spreadsheet-to-Catalog Pipeline</strong>: connect a Google Sheet published to the web as CSV, or upload a local <code>.csv</code> / <code>.json</code> export from your repository metadata extraction script.
+                    </p>
+
+                    <!-- Option A: Published Google Sheet CSV URL -->
+                    <div class="space-y-2">
+                        <label for="csv-url-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Published Google Sheets CSV URL
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="csv-url-input" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-polar-500">
+                            <button type="button" onclick="loadPublishedCsvUrl()" class="px-4 py-2.5 rounded-xl bg-polar-600 hover:bg-polar-700 text-white text-sm font-semibold transition-colors shrink-0">
+                                Fetch CSV
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Expected headers (flexible mapping): <code>title</code>, <code>description</code>, <code>source</code> (GitHub/Zenodo), <code>category</code>, <code>domain</code>, <code>authors</code>, <code>year</code>, <code>tags</code>, <code>github_url</code>, <code>doi</code>, <code>show</code> (optional gating column).
+                        </p>
+                    </div>
+
+                    <div class="border-t border-slate-200 dark:border-slate-800 pt-4 space-y-2">
+                        <label for="file-upload-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Upload Local CSV, Catalog JSON, or Zenodo API JSON
+                        </label>
+                        <input id="file-upload-input" type="file" accept=".csv,.json" onchange="handleFileUpload(event)" class="block w-full text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-polar-50 file:text-polar-700 hover:file:bg-polar-100 dark:file:bg-polar-900/50 dark:file:text-polar-300 cursor-pointer">
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Tip: If your browser preview blocks live CORS requests, you can save <a href="https://zenodo.org/api/communities/iharp/records?size=25&page=1" target="_blank" rel="noopener noreferrer" class="text-polar-600 dark:text-polar-400 underline">zenodo.org/api/communities/iharp/records?size=25</a> as a <code>.json</code> file and upload it here.
+                        </p>
+                    </div>
+
+                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="text-xs text-slate-600 dark:text-slate-300">
+                            <strong>Live API Targets:</strong><br>
+                            GitHub Org: <code>iharp-institute</code> &bull; Zenodo Community: <code>iharp</code>
+                        </div>
+                        <button type="button" onclick="closeModal('import-modal'); syncLiveApis(true);" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition-colors shrink-0">
+                            Re-Sync GitHub &amp; Zenodo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 3: OPEN SCIENCE POLICY & ROADMAP GOVERNANCE         -->
+    <!-- ========================================================= -->
+    <div id="governance-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="gov-modal-title">
+        <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeModal('governance-modal')"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+            <div class="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto">
+                <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <h3 id="gov-modal-title" class="text-lg font-bold text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-shield-halved text-indigo-600 mr-2"></i>iHARP Open Science Curation Policy
+                    </h3>
+                    <button type="button" onclick="closeModal('governance-modal')" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+                <div class="p-6 space-y-4 text-sm text-slate-600 dark:text-slate-300 max-h-[75vh] overflow-y-auto leading-relaxed">
+                    <div class="p-4 rounded-xl bg-polar-50 dark:bg-polar-950/50 border border-polar-200 dark:border-polar-800">
+                        <h4 class="font-bold text-polar-900 dark:text-polar-200 mb-1">1. Public-Only Inclusion Rule</h4>
+                        <p class="text-xs sm:text-sm">Only verified <strong>public / open-access</strong> repositories and Zenodo archives are displayed in the public catalog. Private or restricted repositories (such as competition ground-truth data or pre-publication code) are strictly excluded until authors grant explicit release permission.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800">
+                        <h4 class="font-bold text-indigo-900 dark:text-indigo-200 mb-1">2. Zenodo Archival &amp; DOI Linking</h4>
+                        <p class="text-xs sm:text-sm">Code repositories are paired with their persistent <strong>Zenodo DOIs</strong> under the <code>iharp</code> community collection to ensure long-term reproducibility, versioning, and formal academic citation.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800">
+                        <h4 class="font-bold text-emerald-900 dark:text-emerald-200 mb-1">3. Real-Time Discovery &amp; WordPress Embedding</h4>
+                        <p class="text-xs sm:text-sm">Inspired by the <strong>Imageomics Catalog</strong>, this single-file application fetches real-time public metadata from GitHub and Zenodo APIs, supports spreadsheet CSV/JSON feeds with a <code>Show</code> gating column, and embeds cleanly inside institutional WordPress portals via <code>&lt;iframe&gt;</code>.</p>
+                    </div>
+                    <div class="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800">
+                        <h4 class="font-bold text-rose-900 dark:text-rose-200 mb-1">4. Mandatory Data Attribution</h4>
+                        <p class="text-xs sm:text-sm">When using CReSIS / Dr. Nick's expert-annotated englacial radargram datasets within ML Challenge benchmarks, users must honor competition boundary restrictions and include full required citations in all publications and derivative repositories.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL 4: CURATOR ACCESS (LOCKED TO AUTHORIZED TEAM)       -->
+    <!-- ========================================================= -->
+    <div id="curator-auth-modal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="curator-auth-title">
+        <div class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm" onclick="closeModal('curator-auth-modal')"></div>
+        <div class="fixed inset-0 z-10 overflow-y-auto p-4 sm:p-6 flex items-center justify-center">
+            <div class="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 overflow-hidden my-auto">
+                <div class="px-6 py-4 bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between">
+                    <h3 id="curator-auth-title" class="text-lg font-bold text-slate-900 dark:text-white">
+                        <i class="fa-solid fa-user-shield text-polar-600 mr-2"></i>Authorized Curator Access
+                    </h3>
+                    <button type="button" onclick="closeModal('curator-auth-modal')" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-white">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="p-6 space-y-5 max-h-[75vh] overflow-y-auto">
+                    <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                        <strong>Import Data</strong> and <strong>Curator Follow-Up Mode</strong> are hidden from public visitors. Unlock them for this browser session using either the team passcode or an authorized <code>iharp-institute</code> GitHub member token.
+                    </p>
+
+                    <!-- Method 1: Curator Passcode -->
+                    <form onsubmit="unlockWithPasscode(event)" class="space-y-2.5 p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                        <label for="curator-passcode-input" class="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                            Option 1: Team Curator Passcode
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="curator-passcode-input" type="password" autocomplete="off" placeholder="Enter curator passcode..." class="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-polar-500">
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-polar-600 hover:bg-polar-700 text-white text-xs sm:text-sm font-semibold transition-colors shrink-0">
+                                Unlock
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">
+                            Share this passcode only with Dr. Josephine and authorized catalog maintainers.
+                        </p>
+                    </form>
+
+                    <!-- Method 2: GitHub Org Membership Verification -->
+                    <form onsubmit="unlockWithGitHubToken(event)" class="space-y-2.5 p-4 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800/70">
+                        <label for="curator-gh-token-input" class="block text-xs font-bold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
+                            Option 2: GitHub Member Token (iharp-institute)
+                        </label>
+                        <div class="flex flex-col sm:flex-row gap-2">
+                            <input id="curator-gh-token-input" type="password" autocomplete="off" placeholder="ghp_... or github_pat_..." class="flex-1 px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-800 text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button id="curator-gh-verify-btn" type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-semibold transition-colors shrink-0">
+                                Verify Org
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-indigo-700/80 dark:text-indigo-300/80">
+                            Verifies live membership in <code>github.com/iharp-institute</code>. Kept strictly in temporary browser session memory and also lets you view private org repos in Curator Mode.
+                        </p>
+                    </form>
+
+                    <!-- Passcode SHA-256 Helper (Shown only after unlocking so maintainers can rotate the password safely) -->
+                    <div id="passcode-hash-helper" class="hidden p-4 rounded-xl bg-emerald-50/80 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 space-y-2">
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                            Maintainer Tool: Generate New SHA-256 Passcode Hash
+                        </div>
+                        <div class="flex gap-2">
+                            <input id="new-passcode-input" type="text" placeholder="Type new secret passcode..." class="flex-1 px-3 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-emerald-200 dark:border-emerald-800 text-xs text-slate-800 dark:text-slate-100">
+                            <button type="button" onclick="generateAndCopyPasscodeHash()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shrink-0">
+                                Copy Hash
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-emerald-700 dark:text-emerald-300/80">
+                            Paste the copied hash into <code>CATALOG_CONFIG.curatorPasscodeSha256</code> and clear <code>defaultCuratorPasscode</code> before deploying publicly.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TOAST NOTIFICATION (Replaces alert())                     -->
+    <!-- ========================================================= -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================================= -->
+    <!-- APPLICATION LOGIC                                         -->
+    <!-- ========================================================= -->
+    <script>
+        /**
+         * =============================================================
+         * 1. CONFIGURATION & VERIFIED CURATED iHARP DATASET
+         * =============================================================
+         * Preloaded with authentic public iharp-institute GitHub repos
+         * and official Zenodo community (iharp) archival records so the
+         * catalog renders instantaneously even offline or rate-limited.
+         * Live GitHub & Zenodo API fetches automatically enrich & append
+         * additional public items in real time!
+         */
+        const CATALOG_CONFIG = {
+            githubOrg: 'iharp-institute',
+            zenodoCommunity: 'iharp',
+            newBadgeDays: 30,
+            // Curator Access Security:
+            // Before publishing live, unlock Curator Access, use "Generate New SHA-256 Passcode Hash",
+            // paste the hash below, and set defaultCuratorPasscode to ''.
+            curatorPasscodeSha256: '',
+            defaultCuratorPasscode: 'iHARP-Curator-2026',
+            categories: [
+                { id: 'all', label: 'All Resources', icon: 'fa-layer-group' },
+                { id: 'github', label: 'GitHub Repos', icon: 'fa-brands fa-github' },
+                { id: 'zenodo', label: 'Zenodo Archives', icon: 'fa-box-archive' },
+                { id: 'datasets', label: 'Datasets & Benchmarks', icon: 'fa-database' },
+                { id: 'challenges', label: 'ML Challenges & Models', icon: 'fa-brain' },
+                { id: 'education', label: 'Education & Toolkits', icon: 'fa-graduation-cap' }
+            ]
+        };
+
+        const CURATED_IHARP_RECORDS = [
+            {
+                id: 'gh-ai-advanced-challenge',
+                title: 'iHARP-AI-Advanced-Challenge',
+                displayTitle: 'iHARP AI Advanced Course Challenge: Englacial Layer Annotation',
+                description: 'Official starter repository for the iHARP Advanced AI Course Challenge on supervised englacial layer segmentation in Greenland ice-sheet radargrams. Includes data loading utilities, evaluation scripts (Mean IoU, Dice, XCheck), and reproducible submission templates.',
+                source: 'GitHub',
+                resourceType: 'ML Challenge',
+                category: 'challenges',
+                domain: 'Englacial Layers & Radar',
+                visibility: 'public',
+                authors: ['iHARP ML Challenge Team', 'UMBC'],
+                year: 2026,
+                createdAt: '2026-11-18T12:00:00Z',
+                updatedAt: '2026-12-04T10:00:00Z',
+                language: 'Python',
+                license: 'MIT',
+                stars: 3,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/iHARP-AI-Advanced-Challenge',
+                zenodoUrl: null,
+                doi: null,
+                version: 'v1.0',
+                tags: ['englacial-layers', 'radargram', 'segmentation', 'codabench', 'ml-challenge', 'u-net']
+            },
+            {
+                id: 'gh-syntheice-reconstruction',
+                title: 'SyntheIce-Englacial-Layer-Reconstruction',
+                displayTitle: 'SyntheIce: Synthetic Radargram Benchmark for Englacial Layer Reconstruction',
+                description: 'Physics-informed synthetic radargram annotation benchmark for englacial layer reconstruction. Provides pixel-exact layer masks, fragment-level annotations, and full generation metadata built to train and evaluate layer-tracing models on Greenland ice-sheet radar data.',
+                source: 'GitHub',
+                resourceType: 'Benchmark',
+                category: 'datasets',
+                domain: 'Englacial Layers & Radar',
+                visibility: 'public',
+                authors: ['Behroze', 'iHARP Polar AI Group'],
+                year: 2026,
+                createdAt: '2026-11-22T09:00:00Z',
+                updatedAt: '2026-11-28T16:00:00Z',
+                language: 'Python',
+                license: 'MIT',
+                stars: 5,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/SyntheIce-Englacial-Layer-Reconstruction',
+                zenodoUrl: null,
+                doi: null,
+                version: 'v1.0',
+                tags: ['synthetic-data', 'englacial-layers', 'greenland', 'radargram', 'benchmark', 'physics-informed']
+            },
+            {
+                id: 'gh-syntheice-dataset',
+                title: 'SyntheIce-Dataset',
+                displayTitle: 'SyntheIce Procedural Radargram Annotation Dataset',
+                description: 'Algorithmic and procedural radargram annotation generation toolkit with pixel-exact layer masks, fragment-level annotations, and complete metadata provenance for training and validating supervised internal ice-layer tracers.',
+                source: 'GitHub',
+                resourceType: 'Dataset',
+                category: 'datasets',
+                domain: 'Englacial Layers & Radar',
+                visibility: 'public',
+                authors: ['iHARP Polar AI Group'],
+                year: 2026,
+                createdAt: '2026-11-15T14:00:00Z',
+                updatedAt: '2026-11-20T11:30:00Z',
+                language: 'Python',
+                license: 'MIT',
+                stars: 4,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/SyntheIce-Dataset',
+                zenodoUrl: null,
+                doi: null,
+                version: 'v1.0',
+                tags: ['dataset', 'synthetic-data', 'englacial-layers', 'radargram', 'greenland']
+            },
+            {
+                id: 'gh-xcheck-validation',
+                title: 'XCheck-Consistency-based-validation-paper',
+                displayTitle: 'XCheck: Consistency-Based Validation Framework for Englacial Layer Annotations',
+                description: 'Official research code and validation algorithm for XCheck, a geometric crossover and multi-frame consistency validation framework that evaluates englacial ice-layer annotations across intersecting radar flight paths without exhaustive manual ground truth.',
+                source: 'GitHub',
+                resourceType: 'Software',
+                category: 'challenges',
+                domain: 'Englacial Layers & Radar',
+                visibility: 'public',
+                authors: ['Bayu Tama', 'iHARP Research Team'],
+                year: 2026,
+                createdAt: '2026-06-10T10:00:00Z',
+                updatedAt: '2026-07-20T15:00:00Z',
+                language: 'Python',
+                license: 'MIT',
+                stars: 6,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/XCheck-Consistency-based-validation-paper',
+                zenodoUrl: null,
+                doi: null,
+                version: 'v1.0',
+                tags: ['xcheck', 'validation', 'consistency', 'englacial-layers', 'evaluation-metrics']
+            },
+            {
+                id: 'both-hdr-ml-challenge-y1',
+                title: 'HDR-ML-Challenge-Year1',
+                displayTitle: 'iHARP HDR ML Challenge Year 1: Detecting Sea Level Rise Anomalies',
+                description: 'Official repository and Zenodo archival release for the iHARP HDR ML Challenge (Year 1) on Detecting Sea Level Rise Anomalies, part of the 2024 NSF HDR Anomaly ML Challenge. Includes sample code, data sources, and CodaBench scoring and evaluation pipelines.',
+                source: 'Both',
+                resourceType: 'ML Challenge',
+                category: 'challenges',
+                domain: 'Sea Ice & Climate',
+                visibility: 'public',
+                authors: ['Aneesh Subramanian', 'Subhankar Ghosh', 'Josephine Namayanja', 'Vandana Janeja', 'Shekhar Shashi'],
+                year: 2026,
+                createdAt: '2025-01-15T10:00:00Z',
+                updatedAt: '2026-06-29T18:00:00Z',
+                language: 'Jupyter Notebook',
+                license: 'MIT',
+                stars: 4,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/HDR-ML-Challenge-Year1',
+                zenodoUrl: 'https://zenodo.org/records/21045937',
+                doi: '10.5281/zenodo.21045937',
+                version: 'v1.1',
+                fileSize: '4.8 MB',
+                tags: ['ml-challenge', 'sea-level-rise', 'anomaly-detection', 'codabench', 'zenodo-doi', 'reproducibility']
+            },
+            {
+                id: 'gh-ml-challenge-y2',
+                title: 'iHARP-ML-Challenge-Year2',
+                displayTitle: 'iHARP ML Challenge Year 2: Scientific Modeling Out-of-Distribution',
+                description: 'Starter notebooks, baseline workflows, and evaluation specifications for the Year 2 NSF HDR Scientific Modeling Out-of-Distribution (Scientific-MOOD) ML Challenge track led by iHARP.',
+                source: 'GitHub',
+                resourceType: 'ML Challenge',
+                category: 'challenges',
+                domain: 'ML Challenges',
+                visibility: 'public',
+                authors: ['iHARP Organizers', 'UMBC'],
+                year: 2026,
+                createdAt: '2025-11-10T10:00:00Z',
+                updatedAt: '2026-04-12T12:00:00Z',
+                language: 'Jupyter Notebook',
+                license: 'MIT',
+                stars: 3,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/iHARP-ML-Challenge-Year2',
+                zenodoUrl: null,
+                doi: null,
+                version: 'v2.0',
+                tags: ['ml-challenge', 'ood', 'scientific-mood', 'codabench', 'polar-science']
+            },
+            {
+                id: 'zen-piml-sea-ice-dataset',
+                title: 'Dataset for Physics-Informed Machine Learning for Sea Ice Thickness Prediction',
+                displayTitle: 'Dataset for Physics-Informed ML for Sea Ice Thickness Prediction',
+                description: 'Curated and preprocessed multi-sensor Arctic sea ice feature dataset (9.3 GB total archive) prepared for training and evaluating physics-informed machine learning models predicting sea ice thickness across Arctic regions of interest.',
+                source: 'Zenodo',
+                resourceType: 'Dataset',
+                category: 'datasets',
+                domain: 'Sea Ice & Climate',
+                visibility: 'public',
+                authors: ['iHARP Sea Ice Modeling Team', 'University of Maryland, Baltimore County'],
+                year: 2025,
+                createdAt: '2025-01-28T08:00:00Z',
+                updatedAt: '2026-03-19T14:00:00Z',
+                language: 'CSV / Dataset',
+                license: 'MIT',
+                stars: 0,
+                archived: false,
+                githubUrl: null,
+                zenodoUrl: 'https://zenodo.org/records/14752305',
+                doi: '10.5281/zenodo.14752305',
+                version: 'v1',
+                fileSize: '9.3 GB',
+                tags: ['sea-ice', 'physics-informed', 'arctic', 'dataset', 'thickness-prediction', 'zenodo-doi']
+            },
+            {
+                id: 'zen-pinn-ice-sheet-flow',
+                title: 'Forward and Inverse Modeling of Ice Sheet Flow using Physics-Informed Neural Network',
+                displayTitle: 'Forward & Inverse Ice Sheet Flow Modeling via Physics-Informed Neural Networks',
+                description: 'Archived software release implementing Physics-Informed Neural Networks (PINNs) for forward and inverse modeling of polar ice sheet flow dynamics, integrating conservation laws directly into deep learning optimization.',
+                source: 'Zenodo',
+                resourceType: 'Software',
+                category: 'challenges',
+                domain: 'Ice Sheet Modeling',
+                visibility: 'public',
+                authors: ['Cheng Gong', 'iHARP Ice Sheet Modeling Group'],
+                year: 2024,
+                createdAt: '2024-02-07T09:00:00Z',
+                updatedAt: '2024-05-17T09:00:00Z',
+                language: 'Python',
+                license: 'MIT',
+                stars: 0,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/PINNICLE',
+                zenodoUrl: 'https://zenodo.org/records/10627691',
+                doi: '10.5281/zenodo.10627691',
+                version: 'v1.1',
+                fileSize: '433.9 MB',
+                tags: ['pinn', 'ice-sheet', 'inverse-modeling', 'physics-informed', 'zenodo-doi']
+            },
+            {
+                id: 'zen-multicentury-gris',
+                title: 'Dataset used for "Improved Understanding of Multicentury Greenland Ice Sheet Response"',
+                displayTitle: 'Dataset: Improved Understanding of Multicentury Greenland Ice Sheet Response',
+                description: 'Curated Zenodo archival dataset supporting multicentury modeling and analysis of the Greenland Ice Sheet response under strong climate forcing scenarios within the iHARP community.',
+                source: 'Zenodo',
+                resourceType: 'Dataset',
+                category: 'datasets',
+                domain: 'Ice Sheet Modeling',
+                visibility: 'public',
+                authors: ['iHARP Greenland Ice Sheet Modeling Team'],
+                year: 2025,
+                createdAt: '2025-03-19T10:00:00Z',
+                updatedAt: '2025-03-19T10:00:00Z',
+                language: 'Dataset',
+                license: 'Open Access',
+                stars: 0,
+                archived: false,
+                githubUrl: null,
+                zenodoUrl: 'https://zenodo.org/records/15049546',
+                doi: '10.5281/zenodo.15049546',
+                version: 'v2',
+                tags: ['greenland', 'ice-sheet', 'multicentury', 'dataset', 'zenodo-doi']
+            },
+            {
+                id: 'gh-pinnicle',
+                title: 'PINNICLE',
+                displayTitle: 'PINNICLE: General PINN Framework for Ice Sheet Modeling',
+                description: 'A general, modular Physics-Informed Neural Network (PINN) framework built for solving glaciological forward and inverse ice-sheet flow equations and basal friction estimation.',
+                source: 'GitHub',
+                resourceType: 'Software',
+                category: 'challenges',
+                domain: 'Ice Sheet Modeling',
+                visibility: 'public',
+                authors: ['ISSMteam', 'iHARP Institute'],
+                year: 2026,
+                createdAt: '2025-04-01T10:00:00Z',
+                updatedAt: '2026-08-13T12:00:00Z',
+                language: 'Python',
+                license: 'LGPL-2.1',
+                stars: 11,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/PINNICLE',
+                zenodoUrl: null,
+                doi: null,
+                version: 'v1.2',
+                tags: ['pinn', 'ice-sheet', 'deep-learning', 'glaciology', 'issm']
+            },
+            {
+                id: 'gh-antarctic-sar-vig',
+                title: 'antarctic-sar-vig',
+                displayTitle: 'Antarctic SAR ViG: Vision Graph Neural Networks for Ice-Fragment Analysis',
+                description: 'Vision Graph Neural Network (ViG) workflows for Antarctic Sentinel-1 Synthetic Aperture Radar (SAR) ice-fragment analysis, spatial graph extraction, and patch-level sea-ice classification.',
+                source: 'GitHub',
+                resourceType: 'Model / Code',
+                category: 'challenges',
+                domain: 'Sea Ice & Climate',
+                visibility: 'public',
+                authors: ['iHARP Computer Vision Team'],
+                year: 2026,
+                createdAt: '2026-05-12T10:00:00Z',
+                updatedAt: '2026-08-20T15:00:00Z',
+                language: 'Python',
+                license: 'Apache-2.0',
+                stars: 2,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/antarctic-sar-vig',
+                zenodoUrl: null,
+                doi: null,
+                version: 'v1.0',
+                tags: ['antarctica', 'sentinel-1', 'sar', 'graph-neural-networks', 'remote-sensing']
+            },
+            {
+                id: 'gh-semi-supervised-englacial',
+                title: 'Tracing-Englacial-Layers-in-Radargram-via-Semi-Supervised-Method',
+                displayTitle: 'Semi-Supervised Tracing of Englacial Layers in Polar Radargrams',
+                description: 'Jupyter notebook workflow demonstrating semi-supervised learning techniques to trace internal englacial ice layers in CReSIS airborne radargrams under sparse or partial expert annotations.',
+                source: 'GitHub',
+                resourceType: 'Model / Code',
+                category: 'challenges',
+                domain: 'Englacial Layers & Radar',
+                visibility: 'public',
+                authors: ['iHARP Radar Stratigraphy Group'],
+                year: 2026,
+                createdAt: '2025-09-18T10:00:00Z',
+                updatedAt: '2026-05-10T10:00:00Z',
+                language: 'Jupyter Notebook',
+                license: 'MIT',
+                stars: 2,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/Tracing-Englacial-Layers-in-Radargram-via-Semi-Supervised-Method',
+                zenodoUrl: null,
+                doi: null,
+                tags: ['englacial-layers', 'semi-supervised', 'radargram', 'cresis', 'partial-labels']
+            },
+            {
+                id: 'gh-supraglacial-lakes',
+                title: 'Time-Series-Classification-of-Supraglacial-Lakes-Evolution-over-Greenland-Ice-Sheet',
+                displayTitle: 'Time-Series Classification of Supraglacial Lakes Evolution (Greenland)',
+                description: 'Machine learning pipeline for spatio-temporal time-series classification of supraglacial lake formation, drainage, and refreezing dynamics across the Greenland Ice Sheet.',
+                source: 'GitHub',
+                resourceType: 'Software',
+                category: 'challenges',
+                domain: 'Ice Sheet Modeling',
+                visibility: 'public',
+                authors: ['iHARP Greenland Hydrology Team'],
+                year: 2026,
+                createdAt: '2026-03-04T10:00:00Z',
+                updatedAt: '2026-09-05T10:00:00Z',
+                language: 'Python',
+                license: 'GPL-3.0',
+                stars: 2,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/Time-Series-Classification-of-Supraglacial-Lakes-Evolution-over-Greenland-Ice-Sheet',
+                zenodoUrl: null,
+                doi: null,
+                tags: ['supraglacial-lakes', 'greenland', 'time-series', 'classification', 'hydrology']
+            },
+            {
+                id: 'gh-cmad-melt-events',
+                title: 'CMAD-Advancing-Understanding-of-Geospatial-Clusters-of-Anomalous-Melt-Events-in-Sea-Ice-Extent',
+                displayTitle: 'CMAD: Geospatial Clusters of Anomalous Melt Events in Sea Ice Extent',
+                description: 'Convolution Matrix Anomaly Detection (CMAD) framework and computational notebook designed to uncover spatio-temporal clusters and regional drivers of anomalous sea-ice melt events across polar basins.',
+                source: 'Both',
+                resourceType: 'Computational Notebook',
+                category: 'datasets',
+                domain: 'Sea Ice & Climate',
+                visibility: 'public',
+                authors: ['Maloy Kumar Devnath', 'Sudip Chakraborty', 'Vandana P. Janeja'],
+                year: 2025,
+                createdAt: '2025-05-02T10:00:00Z',
+                updatedAt: '2026-07-26T10:00:00Z',
+                language: 'Jupyter Notebook',
+                license: 'MIT',
+                stars: 3,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/CMAD-Advancing-Understanding-of-Geospatial-Clusters-of-Anomalous-Melt-Events-in-Sea-Ice-Extent',
+                zenodoUrl: 'https://zenodo.org/records/15328285',
+                doi: '10.5281/zenodo.15328285',
+                fileSize: '15.0 MB',
+                tags: ['sea-ice', 'anomaly-detection', 'geospatial', 'clustering', 'melt-events', 'zenodo-doi']
+            },
+            {
+                id: 'zen-gris-melt-causality',
+                title: '2023-GrIS-melt-causality (GRL Accepted v2.0.1)',
+                displayTitle: 'Greenland Ice Sheet Melt Causality Analysis (GRL v2.0.1)',
+                description: 'Reproducible archival software release accompanying the accepted Geophysical Research Letters (GRL) study investigating causal atmospheric and radiative drivers of Greenland Ice Sheet surface melt.',
+                source: 'Zenodo',
+                resourceType: 'Software',
+                category: 'zenodo',
+                domain: 'Sea Ice & Climate',
+                visibility: 'public',
+                authors: ['Z. Yin', 'iHARP Climate Causality Group'],
+                year: 2026,
+                createdAt: '2026-06-02T10:00:00Z',
+                updatedAt: '2026-06-02T10:00:00Z',
+                language: 'Python',
+                license: 'MIT',
+                stars: 0,
+                archived: false,
+                githubUrl: null,
+                zenodoUrl: 'https://zenodo.org/records/20514903',
+                doi: '10.5281/zenodo.20514903',
+                version: 'v2.0.1',
+                tags: ['causality', 'greenland', 'melt-events', 'grl', 'zenodo-doi']
+            },
+            {
+                id: 'gh-causality-arctic',
+                title: 'causality-for-arctic-amplification',
+                displayTitle: 'Causal Discovery for Arctic Amplification',
+                description: 'Causal inference and discovery notebooks investigating atmospheric, oceanic, and sea-ice feedback loops contributing to accelerated Arctic amplification.',
+                source: 'GitHub',
+                resourceType: 'Software',
+                category: 'challenges',
+                domain: 'Sea Ice & Climate',
+                visibility: 'public',
+                authors: ['iHARP Climate Causality Group'],
+                year: 2025,
+                createdAt: '2025-06-11T10:00:00Z',
+                updatedAt: '2026-02-18T10:00:00Z',
+                language: 'Jupyter Notebook',
+                license: 'MIT',
+                stars: 2,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/causality-for-arctic-amplification',
+                zenodoUrl: null,
+                doi: null,
+                tags: ['causality', 'arctic-amplification', 'climate', 'feedback-loops']
+            },
+            {
+                id: 'gh-era5-query-poc',
+                title: 'era5-query-poc',
+                displayTitle: 'ERA5 Polar Climate Data Query Engine (POC)',
+                description: 'Proof-of-concept Python toolkit providing fast spatio-temporal slicing, aggregation, and reproducible querying of ERA5 climate reanalysis archives for polar research workflows.',
+                source: 'GitHub',
+                resourceType: 'Toolkit',
+                category: 'education',
+                domain: 'Tools & Utilities',
+                visibility: 'public',
+                authors: ['iHARP Data Engineering Team'],
+                year: 2026,
+                createdAt: '2025-10-05T10:00:00Z',
+                updatedAt: '2026-04-20T10:00:00Z',
+                language: 'Python',
+                license: 'MIT',
+                stars: 2,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/era5-query-poc',
+                zenodoUrl: null,
+                doi: null,
+                tags: ['era5', 'data-engineering', 'climate-reanalysis', 'toolkit', 'python']
+            },
+            {
+                id: 'gh-open-science-mod1',
+                title: 'iHARP-Open-Science-Module-1',
+                displayTitle: 'iHARP Open Science Onboarding Module 1',
+                description: 'Interactive repository designed to kick-start and introduce FAIR Open Science principles, reproducible workflows, GitHub best practices, and Zenodo DOI archiving to iHARP researchers and scholars.',
+                source: 'GitHub',
+                resourceType: 'Education',
+                category: 'education',
+                domain: 'Open Science & Education',
+                visibility: 'public',
+                authors: ['Josephine Namayanja', 'iHARP Open Science Team'],
+                year: 2026,
+                createdAt: '2026-07-01T10:00:00Z',
+                updatedAt: '2026-08-27T10:00:00Z',
+                language: 'Markdown / Docs',
+                license: 'MIT',
+                stars: 2,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/iHARP-Open-Science-Module-1',
+                zenodoUrl: null,
+                doi: null,
+                tags: ['open-science', 'fair', 'reproducibility', 'education', 'onboarding']
+            },
+            {
+                id: 'gh-glacial-guardians',
+                title: 'Glacial-Guardians',
+                displayTitle: 'Glacial Guardians: Interactive Antarctic Iceberg Lifecycle Game',
+                description: 'An Unreal Engine 5 educational game exploring Antarctic iceberg calving, drift, and melt lifecycles using real polar scientific data and interactive simulation gameplay.',
+                source: 'GitHub',
+                resourceType: 'Education',
+                category: 'education',
+                domain: 'Open Science & Education',
+                visibility: 'public',
+                authors: ['iHARP Outreach & Visualization Team'],
+                year: 2026,
+                createdAt: '2025-08-15T10:00:00Z',
+                updatedAt: '2026-05-22T10:00:00Z',
+                language: 'Unreal Engine 5',
+                license: 'MIT',
+                stars: 4,
+                archived: false,
+                githubUrl: 'https://github.com/iharp-institute/Glacial-Guardians',
+                zenodoUrl: null,
+                doi: null,
+                tags: ['education', 'outreach', 'antarctica', 'icebergs', 'visualization', 'game']
+            },
+            // Curator-only placeholder items (NEVER shown in public mode — only visible if Curator Follow-Up Mode is enabled)
+            {
+                id: 'priv-cresis-expert-624',
+                title: 'CReSIS-Expert-Annotated-624-Private',
+                displayTitle: 'CReSIS 624 Expert-Annotated Radargrams (Restricted Competition Pool)',
+                description: 'Held-out ground-truth radargram pool authorized exclusively for iHARP ML Challenge evaluation boundaries. Pending public subset release approval and Zenodo archival metadata verification.',
+                source: 'GitHub',
+                resourceType: 'Dataset',
+                category: 'datasets',
+                domain: 'Englacial Layers & Radar',
+                visibility: 'restricted',
+                authors: ['Dr. Nick Holschuh', 'iHARP ML Challenge Organizers'],
+                year: 2026,
+                createdAt: '2026-09-14T10:00:00Z',
+                updatedAt: '2026-11-20T10:00:00Z',
+                language: 'MATLAB .mat',
+                license: 'Restricted (Competition Only)',
+                stars: 0,
+                archived: false,
+                githubUrl: null,
+                zenodoUrl: null,
+                doi: null,
+                tags: ['restricted', 'author-followup', 'englacial-layers', 'ground-truth']
+            },
+            {
+                id: 'priv-rslap-python-port',
+                title: 'MorphoLayerTrace-Python-Baseline-Staging',
+                displayTitle: 'MorphoLayerTrace (Modified R-SLAP) Python Baseline Staging',
+                description: 'Internal staging repository for cross-validated MATLAB-to-Python MorphoLayerTrace scripts, per-step CWT peak diagnostics, and runtime profiling. Flagged for public release alongside the January ML Challenge Starter Kit.',
+                source: 'GitHub',
+                resourceType: 'Software',
+                category: 'challenges',
+                domain: 'Englacial Layers & Radar',
+                visibility: 'private',
+                authors: ['Bayu Tama', 'Nebiyeleul Yifru', 'iHARP Scholars'],
+                year: 2026,
+                createdAt: '2026-10-26T10:00:00Z',
+                updatedAt: '2026-11-21T10:00:00Z',
+                language: 'Python',
+                license: 'Pending Release',
+                stars: 0,
+                archived: false,
+                githubUrl: null,
+                zenodoUrl: null,
+                doi: null,
+                tags: ['private-staging', 'author-followup', 'r-slap', 'cwt', 'starter-kit']
+            }
+        ];
+
+        /**
+         * =============================================================
+         * 2. APPLICATION STATE
+         * =============================================================
+         */
+        let allRecords = [...CURATED_IHARP_RECORDS];
+        let state = {
+            category: 'all',
+            query: '',
+            domain: '',
+            year: '',
+            language: '',
+            tag: '',
+            sort: 'updated',
+            includeArchived: true,
+            curatorMode: false,
+            curatorUnlocked: false,
+            curatorUser: null,
+            githubToken: null,
+            viewMode: 'grid'
+        };
+
+        /**
+         * =============================================================
+         * 3. INITIALIZATION & THEME SETUP
+         * =============================================================
+         */
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            restoreCuratorSession();
+            parseUrlHashState();
+            renderCategoryTabs();
+            populateFilterDropdowns();
+            bindEvents();
+            renderCatalog();
+
+            // Support direct curator shortcut URL (?curator=1)
+            if (new URLSearchParams(window.location.search).get('curator') === '1' && !state.curatorUnlocked) {
+                openCuratorAuthModal();
+            }
+
+            // Attempt silent background sync with real public GitHub & Zenodo APIs
+            syncLiveApis(false);
+        });
+
+        function initTheme() {
+            const btn = document.getElementById('theme-toggle');
+            const sun = document.getElementById('theme-icon-sun');
+            const moon = document.getElementById('theme-icon-moon');
+
+            const updateIcons = () => {
+                const isDark = document.documentElement.classList.contains('dark');
+                sun.classList.toggle('hidden', !isDark);
+                moon.classList.toggle('hidden', isDark);
+            };
+            updateIcons();
+
+            btn.addEventListener('click', () => {
+                const isDark = document.documentElement.classList.toggle('dark');
+                localStorage.setItem('iharp_theme', isDark ? 'dark' : 'light');
+                updateIcons();
+            });
+        }
+
+        function bindEvents() {
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', (e) => {
+                state.query = e.target.value.trim();
+                document.getElementById('clear-search-btn').classList.toggle('hidden', !state.query);
+                syncUrlHashState();
+                renderCatalog();
+            });
+
+            document.getElementById('filter-domain').addEventListener('change', (e) => {
+                state.domain = e.target.value;
+                syncUrlHashState();
+                renderCatalog();
+            });
+
+            document.getElementById('filter-year').addEventListener('change', (e) => {
+                state.year = e.target.value;
+                syncUrlHashState();
+                renderCatalog();
+            });
+
+            document.getElementById('filter-language').addEventListener('change', (e) => {
+                state.language = e.target.value;
+                syncUrlHashState();
+                renderCatalog();
+            });
+
+            document.getElementById('sort-select').addEventListener('change', (e) => {
+                state.sort = e.target.value;
+                syncUrlHashState();
+                renderCatalog();
+            });
+
+            document.getElementById('toggle-archived').addEventListener('change', (e) => {
+                state.includeArchived = e.target.checked;
+                renderCatalog();
+            });
+
+            document.getElementById('toggle-curator').addEventListener('change', (e) => {
+                if (!state.curatorUnlocked) {
+                    e.target.checked = false;
+                    openCuratorAuthModal();
+                    return;
+                }
+                state.curatorMode = e.target.checked;
+                document.getElementById('curator-banner').classList.toggle('hidden', !state.curatorMode);
+                populateFilterDropdowns();
+                renderCatalog();
+            });
+
+            // Close modals on Escape key & unlock shortcut Ctrl+Shift+K for authorized curators
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape') {
+                    closeModal('detail-modal');
+                    closeModal('import-modal');
+                    closeModal('governance-modal');
+                    closeModal('curator-auth-modal');
+                }
+                if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    openCuratorAuthModal();
+                }
+            });
+        }
+
+        /**
+         * =============================================================
+         * 4. LIVE GITHUB & ZENODO API SYNC (Imageomics Pattern)
+         * =============================================================
+         */
+        const FALLBACK_ZENODO_ONLY_IDS = new Set([
+            'zen-piml-sea-ice-dataset',
+            'zen-pinn-ice-sheet-flow',
+            'zen-multicentury-gris',
+            'zen-gris-melt-causality'
+        ]);
+
+        // Lookup map to enrich live GitHub repos with curated titles, domains, tags & Zenodo links
+        const CURATED_GITHUB_LOOKUP = new Map(
+            CURATED_IHARP_RECORDS
+                .filter(r => r.githubUrl)
+                .map(r => [r.title.toLowerCase(), r])
+        );
+
+        async function fetchGitHubOrgRepos(orgName, token = null) {
+            const PER_PAGE = 100;
+            const MAX_PAGES = 5;
+            const allRepos = [];
+            const repoType = token ? 'all' : 'public';
+            const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
+
+            for (let page = 1; page <= MAX_PAGES; page++) {
+                const url = `https://api.github.com/orgs/${encodeURIComponent(orgName)}/repos?per_page=${PER_PAGE}&page=${page}&type=${repoType}&sort=updated`;
+                const res = await fetch(url, { headers });
+                if (!res.ok) {
+                    throw new Error(`GitHub HTTP ${res.status}`);
+                }
+                const pageRepos = await res.json();
+                if (!Array.isArray(pageRepos)) break;
+                allRepos.push(...pageRepos);
+                if (pageRepos.length < PER_PAGE) break;
+            }
+            return allRepos;
+        }
+
+        function reconcileLiveGitHubRepos(repos, allowPrivate = false) {
+            const liveRepoList = repos.filter(repo => allowPrivate || !repo.private);
+            const liveGitHubRecords = liveRepoList.map(repo => {
+                const normalized = normalizeGitHubRepo(repo);
+                const curated = CURATED_GITHUB_LOOKUP.get((repo.name || '').toLowerCase());
+                if (curated) {
+                    normalized.displayTitle = curated.displayTitle || normalized.displayTitle;
+                    normalized.description = curated.description || normalized.description;
+                    normalized.domain = curated.domain || normalized.domain;
+                    normalized.category = curated.category || normalized.category;
+                    normalized.resourceType = curated.resourceType || normalized.resourceType;
+                    if (curated.authors && curated.authors.length) normalized.authors = curated.authors;
+                    if (curated.zenodoUrl) {
+                        normalized.zenodoUrl = curated.zenodoUrl;
+                        normalized.source = 'Both';
+                    }
+                    if (curated.doi) normalized.doi = curated.doi;
+                    if (curated.version) normalized.version = curated.version;
+                    if (curated.fileSize) normalized.fileSize = curated.fileSize;
+                    normalized.tags = Array.from(new Set([...(curated.tags || []), ...(normalized.tags || [])]));
+                }
+                return normalized;
+            });
+
+            // Keep Zenodo-only entries, CSV/JSON imported entries, and fallback private placeholders (unless live private repos were loaded)
+            const preserved = allRecords.filter(r => {
+                if (r.id.startsWith('csv-') || r.id.startsWith('import-json-')) return true;
+                if (r.id.startsWith('priv-')) return !allowPrivate;
+                if (r.source === 'Zenodo') return true;
+                return false;
+            });
+
+            allRecords = [...liveGitHubRecords, ...preserved];
+            return {
+                publicCount: liveGitHubRecords.filter(r => r.visibility === 'public').length,
+                privateCount: liveGitHubRecords.filter(r => r.visibility !== 'public').length
+            };
+        }
+
+        async function fetchZenodoCommunityRecords(communitySlug) {
+            // IMPORTANT: Zenodo's unauthenticated API strictly caps page size at 25 (size=100 returns HTTP 400!)
+            const PAGE_SIZE = 25;
+            const MAX_PAGES = 10;
+            const slug = encodeURIComponent(communitySlug);
+
+            const endpointBuilders = [
+                (page) => `https://zenodo.org/api/communities/${slug}/records?size=${PAGE_SIZE}&page=${page}&sort=newest`,
+                (page) => `https://zenodo.org/api/records?communities=${slug}&size=${PAGE_SIZE}&page=${page}&sort=mostrecent`,
+                (page) => `https://zenodo.org/api/records?q=communities:${slug}&size=${PAGE_SIZE}&page=${page}`
+            ];
+
+            let lastError = null;
+
+            for (const buildUrl of endpointBuilders) {
+                try {
+                    const allHits = [];
+                    let totalReported = 0;
+
+                    for (let page = 1; page <= MAX_PAGES; page++) {
+                        // Use a simple GET request (no custom headers) to avoid unnecessary CORS preflights
+                        const res = await fetch(buildUrl(page));
+                        if (!res.ok) {
+                            lastError = `HTTP ${res.status} on ${buildUrl(page)}`;
+                            throw new Error(lastError);
+                        }
+                        const data = await res.json();
+                        const pageHits = Array.isArray(data?.hits?.hits) ? data.hits.hits : [];
+                        if (page === 1) {
+                            totalReported = typeof data?.hits?.total === 'number'
+                                ? data.hits.total
+                                : (data?.hits?.total?.value || pageHits.length);
+                        }
+                        allHits.push(...pageHits);
+
+                        // Stop paginating once we have retrieved all records or a partial page
+                        if (pageHits.length < PAGE_SIZE || allHits.length >= totalReported) {
+                            break;
+                        }
+                    }
+
+                    if (allHits.length > 0) {
+                        return { hits: allHits, total: totalReported || allHits.length, error: null };
+                    }
+                } catch (err) {
+                    lastError = err.message;
+                    console.warn('Zenodo endpoint attempt failed:', err.message);
+                }
+            }
+            return { hits: [], total: 0, error: lastError };
+        }
+
+        function mergeZenodoHitsIntoCatalog(hits) {
+            let addedOpen = 0;
+            let addedRestricted = 0;
+            let enriched = 0;
+
+            hits.forEach(hit => {
+                const normalized = normalizeZenodoRecord(hit);
+                const cleanGithub = (u) => (u || '').toLowerCase().replace(/\/tree\/.*$/, '').replace(/\/+$/, '');
+
+                const existing = allRecords.find(r =>
+                    (r.doi && normalized.doi && r.doi.toLowerCase() === normalized.doi.toLowerCase()) ||
+                    (r.conceptDoi && normalized.conceptDoi && r.conceptDoi.toLowerCase() === normalized.conceptDoi.toLowerCase()) ||
+                    (r.zenodoUrl && normalized.zenodoUrl && r.zenodoUrl.replace(/\/+$/, '') === normalized.zenodoUrl.replace(/\/+$/, '')) ||
+                    (r.githubUrl && normalized.githubUrl && cleanGithub(r.githubUrl) === cleanGithub(normalized.githubUrl)) ||
+                    r.title.toLowerCase() === normalized.title.toLowerCase()
+                );
+
+                if (existing) {
+                    // Upgrade GitHub-only entries to "Both" and attach live Zenodo metadata
+                    if (existing.source === 'GitHub') existing.source = 'Both';
+                    if (normalized.doi) existing.doi = normalized.doi;
+                    if (normalized.conceptDoi) existing.conceptDoi = normalized.conceptDoi;
+                    if (normalized.zenodoUrl) existing.zenodoUrl = normalized.zenodoUrl;
+                    if (normalized.version) existing.version = normalized.version;
+                    if (normalized.fileSize) existing.fileSize = normalized.fileSize;
+                    if (normalized.authors.length && (!existing.authors || existing.authors[0] === 'iHARP Institute')) {
+                        existing.authors = normalized.authors;
+                    }
+                    if (normalized.visibility !== 'public') {
+                        existing.visibility = normalized.visibility;
+                    }
+                    existing.tags = Array.from(new Set([...(existing.tags || []), ...(normalized.tags || [])]));
+                    enriched++;
+                } else {
+                    allRecords.push(normalized);
+                    if (normalized.visibility === 'public') addedOpen++;
+                    else addedRestricted++;
+                }
+            });
+
+            return { addedOpen, addedRestricted, enriched };
+        }
+
+        async function syncLiveApis(showUserToast = false) {
+            const syncIcon = document.getElementById('sync-icon');
+            const syncLabel = document.getElementById('sync-label');
+            const syncDot = document.getElementById('sync-dot');
+
+            syncIcon.classList.add('fa-spin');
+            syncLabel.textContent = 'Syncing...';
+
+            let githubCounts = { publicCount: 0, privateCount: 0 };
+            let githubOk = false;
+            let zenodoOk = false;
+
+            // A. Fetch live GitHub repositories from iharp-institute (reconciled to exact live count)
+            try {
+                const token = state.curatorUnlocked ? state.githubToken : null;
+                const repos = await fetchGitHubOrgRepos(CATALOG_CONFIG.githubOrg, token);
+                if (repos.length > 0) {
+                    githubCounts = reconcileLiveGitHubRepos(repos, Boolean(token));
+                    githubOk = true;
+                }
+            } catch (err) {
+                console.warn('GitHub API fetch unavailable (using verified preloaded records):', err.message);
+            }
+
+            // B. Fetch all Zenodo records from the iHARP community (size=25 with pagination)
+            const zenPayload = await fetchZenodoCommunityRecords(CATALOG_CONFIG.zenodoCommunity);
+            if (zenPayload && zenPayload.hits.length > 0) {
+                try {
+                    // Replace offline Zenodo-only fallbacks & prior live Zenodo rows so live community counts stay exact
+                    allRecords = allRecords.filter(r => !FALLBACK_ZENODO_ONLY_IDS.has(r.id) && !r.id.startsWith('zen-live-'));
+                    mergeZenodoHitsIntoCatalog(zenPayload.hits);
+                    zenodoOk = true;
+                } catch (err) {
+                    console.error('Failed to merge live Zenodo records:', err);
+                    zenPayload.error = err.message;
+                }
+            }
+
+            syncIcon.classList.remove('fa-spin');
+
+            if (githubOk || zenodoOk) {
+                syncDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                syncLabel.textContent = (githubOk && zenodoOk) ? 'Live Synced' : (zenodoOk ? 'Zenodo Synced' : 'GitHub Synced');
+                populateFilterDropdowns();
+                renderCatalog();
+                if (showUserToast) {
+                    const openZenCount = allRecords.filter(r => r.visibility === 'public' && (r.source === 'Zenodo' || r.source === 'Both')).length;
+                    const restZenCount = allRecords.filter(r => r.visibility !== 'public' && (r.source === 'Zenodo' || r.source === 'Both')).length;
+                    const restNote = restZenCount > 0 ? ` (${restZenCount} restricted hidden)` : '';
+                    const ghNote = githubOk
+                        ? `${githubCounts.publicCount} public GitHub repos${githubCounts.privateCount > 0 ? ` (+${githubCounts.privateCount} private in Curator Mode)` : ''}`
+                        : 'GitHub cached';
+                    const zenStatus = zenodoOk
+                        ? `${openZenCount} open Zenodo archives${restNote}`
+                        : `Zenodo cached`;
+                    showToast(`Live sync complete! ${ghNote} • ${zenStatus}.`, (githubOk && zenodoOk) ? 'success' : 'info');
+                }
+            } else {
+                syncDot.className = 'w-2 h-2 rounded-full bg-polar-500';
+                syncLabel.textContent = 'Curated Cache';
+                if (showUserToast) {
+                    showToast(`Live APIs blocked in this preview (${zenPayload?.error || 'network/CORS'}). Open locally or on GitHub Pages for live sync.`, 'info');
+                }
+            }
+        }
+
+        function inferDomainAndCategory(text, resourceType) {
+            const t = `${text || ''} ${resourceType || ''}`.toLowerCase();
+
+            let domain = 'Polar Data Science';
+            if (/(englacial|radargram|r-slap|morpholayer|xcheck|cresis|stratigraphy|syntheice)/.test(t)) {
+                domain = 'Englacial Layers & Radar';
+            } else if (/(sea ice|sea-ice|sea level|arctic|melt|climate|causality|sar|sentinel)/.test(t)) {
+                domain = 'Sea Ice & Climate';
+            } else if (/(ice sheet|ice-sheet|pinn|greenland|supraglacial|glaciolog|bedrock|flow)/.test(t)) {
+                domain = 'Ice Sheet Modeling';
+            } else if (/(open science|education|module|game|outreach|starter|workshop|tutorial|course)/.test(t)) {
+                domain = 'Open Science & Education';
+            } else if (/(era5|query|tool|util|api|catalog|pipeline)/.test(t)) {
+                domain = 'Tools & Utilities';
+            }
+
+            let category = 'github';
+            if (/(dataset|benchmark|syntheice|csv|netcdf)/.test(t) || String(resourceType || '').toLowerCase().includes('dataset')) {
+                category = 'datasets';
+            } else if (/(challenge|pinn|model|ml|neural|segmentation|u-net|vig|xcheck|tracing|classification|causality)/.test(t)) {
+                category = 'challenges';
+            } else if (/(open science|education|module|game|outreach|toolkit|era5|starter|tutorial)/.test(t)) {
+                category = 'education';
+            }
+
+            return { domain, category };
+        }
+
+        function normalizeGitHubRepo(repo) {
+            const topics = Array.isArray(repo.topics)
+                ? repo.topics.map(t => String(t).toLowerCase().trim()).filter(Boolean)
+                : [];
+            const desc = (repo.description || 'Public research repository hosted under the iHARP GitHub organization.').trim();
+            const combined = `${repo.name || ''} ${desc} ${topics.join(' ')}`;
+            const { domain, category } = inferDomainAndCategory(combined, 'Software');
+
+            const createdAt = repo.created_at || new Date().toISOString();
+            const updatedAt = repo.pushed_at || repo.updated_at || createdAt;
+            const yearMatch = String(createdAt).match(/\b(19|20)\d{2}\b/);
+            const year = yearMatch ? parseInt(yearMatch[0], 10) : new Date().getFullYear();
+
+            const prettyTitle = (repo.name || 'Untitled Repository')
+                .replace(/[-_]+/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            return {
+                id: `gh-live-${repo.id}`,
+                title: repo.name || `repo-${repo.id}`,
+                displayTitle: prettyTitle,
+                description: desc,
+                source: 'GitHub',
+                resourceType: category === 'datasets' ? 'Dataset' : (category === 'challenges' ? 'Model / Code' : 'Software'),
+                category,
+                domain,
+                visibility: repo.private ? 'private' : 'public',
+                authors: [repo.owner?.login === 'iharp-institute' ? 'iHARP Institute' : (repo.owner?.login || 'iHARP Contributor')],
+                year,
+                createdAt,
+                updatedAt,
+                language: repo.language || 'Code',
+                license: repo.license?.spdx_id && repo.license.spdx_id !== 'NOASSERTION' ? repo.license.spdx_id : 'Open Source',
+                stars: Number(repo.stargazers_count) || 0,
+                archived: Boolean(repo.archived),
+                githubUrl: repo.html_url || null,
+                zenodoUrl: null,
+                doi: null,
+                version: null,
+                tags: topics.length ? topics : ['github', 'open-source']
+            };
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes || isNaN(bytes) || bytes <= 0) return null;
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            let i = 0;
+            let val = bytes;
+            while (val >= 1024 && i < units.length - 1) {
+                val /= 1024;
+                i++;
+            }
+            return `${val.toFixed(val >= 10 ? 1 : 2)} ${units[i]}`;
+        }
+
+        function normalizeZenodoRecord(hit) {
+            const meta = hit.metadata || {};
+            const rawDesc = (meta.description || 'Archived iHARP research artifact hosted on Zenodo.')
+                .replace(/<[^>]*>?/gm, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+
+            // Support both InvenioRDM (object with .en) and legacy Zenodo (string) resource_type
+            const rtObj = meta.resource_type || {};
+            const resType = (typeof rtObj.title === 'object' && rtObj.title !== null)
+                ? (rtObj.title.en || Object.values(rtObj.title)[0] || 'Archive')
+                : (rtObj.title || (rtObj.type === 'dataset' || rtObj.id === 'dataset' ? 'Dataset' : 'Software'));
+
+            // Extract keywords from both legacy `keywords` and InvenioRDM `subjects`
+            const legacyKeywords = Array.isArray(meta.keywords) ? meta.keywords : [];
+            const rdmSubjects = Array.isArray(meta.subjects) ? meta.subjects.map(s => s?.subject).filter(Boolean) : [];
+            const allKeywords = Array.from(new Set([...legacyKeywords, ...rdmSubjects].map(k => String(k).toLowerCase().trim()).filter(Boolean)));
+
+            const combined = `${meta.title || ''} ${rawDesc} ${allKeywords.join(' ')}`;
+            const { domain, category } = inferDomainAndCategory(combined, resType);
+
+            const pubDate = meta.publication_date || hit.created || new Date().toISOString();
+            const yearMatch = String(pubDate).match(/\b(19|20)\d{2}\b/);
+            const year = yearMatch ? parseInt(yearMatch[0], 10) : new Date().getFullYear();
+
+            // Detect restricted / embargoed / closed Zenodo access status (supports InvenioRDM + legacy)
+            const accessStatus = String(hit.access?.status || '').toLowerCase();
+            const accessFiles = String(hit.access?.files || '').toLowerCase();
+            const accessRecord = String(hit.access?.record || '').toLowerCase();
+            const accessRight = String(meta.access_right || '').toLowerCase();
+            const embargoActive = Boolean(hit.access?.embargo?.active);
+            const isRestricted = embargoActive ||
+                                 ['restricted', 'closed', 'embargoed'].includes(accessStatus) ||
+                                 ['restricted', 'closed', 'embargoed'].includes(accessFiles) ||
+                                 ['restricted', 'closed', 'embargoed'].includes(accessRecord) ||
+                                 ['restricted', 'closed', 'embargoed'].includes(accessRight);
+
+            // Extract creators from both InvenioRDM (`person_or_org.name`) and legacy (`name`)
+            const authors = (meta.creators || [])
+                .map(c => c?.person_or_org?.name || c?.name)
+                .filter(Boolean);
+
+            // Extract DOI & concept DOI from InvenioRDM or legacy fields
+            const doi = hit.pids?.doi?.identifier || hit.doi || meta.doi || null;
+            const conceptDoi = hit.conceptdoi || hit.parent?.pids?.doi?.identifier || null;
+
+            // Extract license from InvenioRDM (`rights`) or legacy (`license`)
+            const rdmRight = Array.isArray(meta.rights) && meta.rights[0]
+                ? (meta.rights[0].id || (typeof meta.rights[0].title === 'object' ? meta.rights[0].title.en : meta.rights[0].title))
+                : null;
+            const license = (rdmRight || meta.license?.id || (isRestricted ? 'Restricted Access' : 'Open Access')).toUpperCase();
+
+            // Compute total archive file size when available
+            let totalBytes = 0;
+            if (Array.isArray(hit.files)) {
+                totalBytes = hit.files.reduce((sum, f) => sum + (Number(f.size) || 0), 0);
+            } else if (hit.files?.entries && typeof hit.files.entries === 'object') {
+                totalBytes = Object.values(hit.files.entries).reduce((sum, f) => sum + (Number(f.size) || 0), 0);
+            }
+
+            // Extract linked GitHub repository URL from related_identifiers if present
+            const relatedIds = Array.isArray(meta.related_identifiers) ? meta.related_identifiers : [];
+            const ghRelated = relatedIds.find(
+                ri => typeof ri?.identifier === 'string' && /github\.com\/[^/]+\/[^/]+/i.test(ri.identifier)
+            );
+            const githubUrl = ghRelated
+                ? ghRelated.identifier.replace(/\/tree\/.*$/i, '').replace(/\/+$/, '')
+                : null;
+
+            return {
+                id: `zen-live-${hit.id}`,
+                title: meta.title || `Zenodo Record #${hit.id}`,
+                displayTitle: meta.title || `Zenodo Record #${hit.id}`,
+                description: rawDesc,
+                source: githubUrl ? 'Both' : 'Zenodo',
+                resourceType: resType,
+                category: resType.toLowerCase().includes('dataset') ? 'datasets' : category,
+                domain,
+                visibility: isRestricted ? 'restricted' : 'public',
+                authors: authors.length ? authors : ['iHARP Community Contributor'],
+                year,
+                createdAt: pubDate,
+                updatedAt: hit.updated || pubDate,
+                language: resType.toLowerCase().includes('dataset') ? 'Dataset' : resType,
+                license,
+                stars: 0,
+                archived: false,
+                githubUrl,
+                zenodoUrl: hit.links?.self_html || hit.links?.html || `https://zenodo.org/records/${hit.id}`,
+                doi,
+                conceptDoi,
+                version: meta.version || null,
+                fileSize: formatFileSize(totalBytes),
+                tags: allKeywords.length ? Array.from(new Set([...allKeywords, 'zenodo-doi'])) : ['zenodo-doi', isRestricted ? 'restricted' : 'open-access']
+            };
+        }
+
+        /**
+         * =============================================================
+         * 5. SPREADSHEET CSV / JSON IMPORTER (Stream 1 Integration)
+         * =============================================================
+         */
+        async function loadPublishedCsvUrl() {
+            const url = document.getElementById('csv-url-input').value.trim();
+            if (!url) {
+                showToast('Please paste a valid Published Google Sheets CSV URL.', 'error');
+                return;
+            }
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const csvText = await res.text();
+                const count = ingestCsvText(csvText);
+                closeModal('import-modal');
+                showToast(`Imported ${count} entries from published CSV!`, 'success');
+            } catch (err) {
+                showToast(`Could not fetch CSV (${err.message}). Verify the sheet is published to web as CSV.`, 'error');
+            }
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const text = e.target.result;
+                    let count = 0;
+                    if (file.name.toLowerCase().endsWith('.json')) {
+                        const parsed = JSON.parse(text);
+                        // Auto-detect native Zenodo API JSON response (`hits.hits`)
+                        if (parsed?.hits?.hits && Array.isArray(parsed.hits.hits)) {
+                            const res = mergeZenodoHitsIntoCatalog(parsed.hits.hits);
+                            count = res.addedOpen + res.addedRestricted + res.enriched;
+                        } else {
+                            const list = Array.isArray(parsed) ? parsed : (parsed.records || []);
+                            list.forEach((item, idx) => {
+                                allRecords.unshift({
+                                    id: item.id || `import-json-${Date.now()}-${idx}`,
+                                    title: item.title || item.name || 'Untitled Entry',
+                                    displayTitle: item.displayTitle || item.title || item.name || 'Untitled Entry',
+                                    description: item.description || item.abstract || '',
+                                    source: item.source || (item.doi ? 'Zenodo' : 'GitHub'),
+                                    resourceType: item.resourceType || 'Resource',
+                                    category: item.category || 'datasets',
+                                    domain: item.domain || 'Polar Data Science',
+                                    visibility: item.visibility || 'public',
+                                    authors: Array.isArray(item.authors) ? item.authors : String(item.authors || 'iHARP').split(';'),
+                                    year: parseInt(item.year, 10) || new Date().getFullYear(),
+                                    createdAt: item.createdAt || new Date().toISOString(),
+                                    updatedAt: item.updatedAt || new Date().toISOString(),
+                                    language: item.language || 'Data',
+                                    license: item.license || 'Open Access',
+                                    stars: Number(item.stars) || 0,
+                                    archived: Boolean(item.archived),
+                                    githubUrl: item.githubUrl || item.github_url || null,
+                                    zenodoUrl: item.zenodoUrl || item.zenodo_url || null,
+                                    doi: item.doi || null,
+                                    tags: Array.isArray(item.tags) ? item.tags : String(item.tags || '').split(/[,;]/).map(t => t.trim()).filter(Boolean)
+                                });
+                                count++;
+                            });
+                        }
+                    } else {
+                        count = ingestCsvText(text);
+                    }
+                    populateFilterDropdowns();
+                    renderCatalog();
+                    closeModal('import-modal');
+                    showToast(`Successfully imported ${count} records from ${file.name}!`, 'success');
+                } catch (err) {
+                    showToast(`Import failed: ${err.message}`, 'error');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        function parseCsvLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') {
+                    if (inQuotes && line[i + 1] === '"') {
+                        current += '"';
+                        i++;
+                    } else {
+                        inQuotes = !inQuotes;
+                    }
+                } else if (ch === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += ch;
+                }
+            }
+            result.push(current.trim());
+            return result;
+        }
+
+        function ingestCsvText(csvText) {
+            const lines = csvText.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length < 2) throw new Error('CSV must include headers and at least one row.');
+            const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase().trim());
+
+            let added = 0;
+            for (let i = 1; i < lines.length; i++) {
+                const cols = parseCsvLine(lines[i]);
+                const row = {};
+                headers.forEach((h, idx) => row[h] = cols[idx] || '');
+
+                // Honor the Roadmap "Show" gating column if present
+                if ('show' in row && /^(no|false|0|hide)$/i.test(row.show.trim())) {
+                    continue;
+                }
+
+                const title = row.title || row.name || row['paper title'] || row['repository'] || cols[0];
+                if (!title) continue;
+
+                const desc = row.description || row.abstract || row.summary || '';
+                const yearMatch = String(row.year || row.date || '').match(/\b(19|20)\d{2}\b/);
+                const year = yearMatch ? parseInt(yearMatch[0], 10) : new Date().getFullYear();
+                const tagsRaw = row.tags || row.keywords || row.topics || '';
+                const tags = tagsRaw.split(/[,;]/).map(t => t.trim().toLowerCase()).filter(Boolean);
+                const { domain, category } = inferDomainAndCategory(`${title} ${desc} ${tagsRaw}`, row.type || 'Resource');
+
+                allRecords.unshift({
+                    id: `csv-${Date.now()}-${i}`,
+                    title,
+                    displayTitle: title,
+                    description: desc || 'Imported from structured catalog spreadsheet.',
+                    source: row.source || (row.doi ? 'Zenodo' : 'GitHub'),
+                    resourceType: row.type || row.resource_type || 'Spreadsheet Entry',
+                    category: row.category || category,
+                    domain: row.domain || domain,
+                    visibility: (row.visibility || 'public').toLowerCase(),
+                    authors: (row.authors || row.author || row.instructor || 'iHARP Contributor').split(/[,;]/).map(a => a.trim()).filter(Boolean),
+                    year,
+                    createdAt: `${year}-01-01T00:00:00Z`,
+                    updatedAt: new Date().toISOString(),
+                    language: row.language || row.format || 'CSV Entry',
+                    license: row.license || 'Open Access',
+                    stars: parseInt(row.stars, 10) || 0,
+                    archived: false,
+                    githubUrl: row.github_url || row.url || row.link || null,
+                    zenodoUrl: row.zenodo_url || (row.doi ? `https://doi.org/${row.doi}` : null),
+                    doi: row.doi || null,
+                    tags: tags.length ? tags : ['imported']
+                });
+                added++;
+            }
+
+            populateFilterDropdowns();
+            renderCatalog();
+            return added;
+        }
+
+        /**
+         * =============================================================
+         * 6. FILTERING, SORTING & URL HASH PERSISTENCE
+         * =============================================================
+         */
+        function getVisibleBaseRecords() {
+            return allRecords.filter(rec => {
+                if (!state.curatorMode && rec.visibility !== 'public') return false;
+                if (!state.includeArchived && rec.archived) return false;
+                return true;
+            });
+        }
+
+        function getFilteredRecords() {
+            const base = getVisibleBaseRecords();
+            const q = state.query.toLowerCase();
+
+            const filtered = base.filter(rec => {
+                // Category / Source tab filter
+                if (state.category === 'github' && rec.source !== 'GitHub' && rec.source !== 'Both') return false;
+                if (state.category === 'zenodo' && rec.source !== 'Zenodo' && rec.source !== 'Both') return false;
+                if (['datasets', 'challenges', 'education'].includes(state.category) && rec.category !== state.category) return false;
+
+                // Faceted filters
+                if (state.domain && rec.domain !== state.domain) return false;
+                if (state.year && String(rec.year) !== String(state.year)) return false;
+                if (state.language && rec.language !== state.language) return false;
+                if (state.tag && !(rec.tags || []).some(t => t.toLowerCase() === state.tag.toLowerCase())) return false;
+
+                // Full-text global search across title, description, authors, tags, DOI, domain
+                if (q) {
+                    const haystack = [
+                        rec.title,
+                        rec.displayTitle,
+                        rec.description,
+                        rec.domain,
+                        rec.source,
+                        rec.resourceType,
+                        rec.language,
+                        rec.doi || '',
+                        (rec.authors || []).join(' '),
+                        (rec.tags || []).join(' ')
+                    ].join(' ').toLowerCase();
+                    if (!haystack.includes(q)) return false;
+                }
+                return true;
+            });
+
+            // Sorting
+            filtered.sort((a, b) => {
+                if (state.sort === 'stars') return (b.stars || 0) - (a.stars || 0);
+                if (state.sort === 'newest') return new Date(b.createdAt) - new Date(a.createdAt);
+                if (state.sort === 'alpha') return (a.displayTitle || a.title).localeCompare(b.displayTitle || b.title);
+                return new Date(b.updatedAt) - new Date(a.updatedAt);
+            });
+
+            return filtered;
+        }
+
+        function parseUrlHashState() {
+            const hash = window.location.hash.replace(/^#/, '');
+            if (!hash) return;
+            const params = new URLSearchParams(hash);
+            if (params.get('type')) state.category = params.get('type');
+            if (params.get('q')) {
+                state.query = params.get('q');
+                document.getElementById('search-input').value = state.query;
+                document.getElementById('clear-search-btn').classList.remove('hidden');
+            }
+            if (params.get('tag')) state.tag = params.get('tag');
+            if (params.get('domain')) state.domain = params.get('domain');
+            if (params.get('year')) state.year = params.get('year');
+            if (params.get('sort')) {
+                state.sort = params.get('sort');
+                document.getElementById('sort-select').value = state.sort;
+            }
+        }
+
+        function syncUrlHashState() {
+            const params = new URLSearchParams();
+            if (state.category !== 'all') params.set('type', state.category);
+            if (state.query) params.set('q', state.query);
+            if (state.tag) params.set('tag', state.tag);
+            if (state.domain) params.set('domain', state.domain);
+            if (state.year) params.set('year', state.year);
+            if (state.sort !== 'updated') params.set('sort', state.sort);
+
+            const hashStr = params.toString();
+            try {
+                window.history.replaceState(null, '', hashStr ? `#${hashStr}` : window.location.pathname + window.location.search);
+            } catch (e) {
+                // Ignore history restrictions in sandboxed iframes
+            }
+        }
+
+        /**
+         * =============================================================
+         * 7. RENDERING UI COMPONENTS
+         * =============================================================
+         */
+        function renderCategoryTabs() {
+            const container = document.getElementById('category-tabs');
+            const base = getVisibleBaseRecords();
+
+            container.innerHTML = CATALOG_CONFIG.categories.map(cat => {
+                const isActive = state.category === cat.id;
+                let count = base.length;
+                if (cat.id === 'github') count = base.filter(r => r.source === 'GitHub' || r.source === 'Both').length;
+                else if (cat.id === 'zenodo') count = base.filter(r => r.source === 'Zenodo' || r.source === 'Both').length;
+                else if (cat.id !== 'all') count = base.filter(r => r.category === cat.id).length;
+
+                const iconClass = cat.icon.startsWith('fa-brands') ? cat.icon : `fa-solid ${cat.icon}`;
+
+                return `
+                    <button
+                        type="button"
+                        onclick="selectCategory('${cat.id}')"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all border ${
+                            isActive
+                                ? 'bg-polar-900 text-white border-polar-900 dark:bg-polar-500 dark:text-slate-950 dark:border-polar-500 shadow-sm'
+                                : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800'
+                        }"
+                    >
+                        <i class="${iconClass} text-xs"></i>
+                        <span>${cat.label}</span>
+                        <span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold ${
+                            isActive
+                                ? 'bg-white/20 text-white dark:bg-slate-950/20 dark:text-slate-950'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
+                        }">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function populateFilterDropdowns() {
+            const base = getVisibleBaseRecords();
+            const domains = Array.from(new Set(base.map(r => r.domain).filter(Boolean))).sort();
+            const years = Array.from(new Set(base.map(r => r.year).filter(Boolean))).sort((a, b) => b - a);
+            const languages = Array.from(new Set(base.map(r => r.language).filter(Boolean))).sort();
+
+            const fill = (id, items, defaultLabel, currentVal) => {
+                const el = document.getElementById(id);
+                el.innerHTML = `<option value="">${defaultLabel}</option>` +
+                    items.map(v => `<option value="${escapeHtml(String(v))}" ${String(v) === String(currentVal) ? 'selected' : ''}>${escapeHtml(String(v))}</option>`).join('');
+            };
+
+            fill('filter-domain', domains, 'All Domains', state.domain);
+            fill('filter-year', years, 'All Years', state.year);
+            fill('filter-language', languages, 'All Languages & Formats', state.language);
+
+            // Populate popular tags bar (top 8 tags by frequency)
+            const tagFreq = {};
+            base.forEach(r => (r.tags || []).forEach(t => {
+                const key = t.toLowerCase();
+                tagFreq[key] = (tagFreq[key] || 0) + 1;
+            }));
+            const topTags = Object.entries(tagFreq).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([t]) => t);
+
+            document.getElementById('popular-tags-bar').innerHTML = topTags.map(tag => {
+                const active = state.tag.toLowerCase() === tag.toLowerCase();
+                return `
+                    <button type="button" onclick="toggleTagFilter('${escapeHtml(tag)}')" class="px-2.5 py-1 rounded-full text-xs font-medium transition-colors border ${
+                        active
+                            ? 'bg-polar-600 text-white border-polar-600'
+                            : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-polar-400 hover:text-polar-600 dark:hover:text-polar-300'
+                    }">
+                        #${escapeHtml(tag)}
+                    </button>
+                `;
+            }).join('');
+
+            // Update Hero Telemetry Stats
+            const publicRecords = allRecords.filter(r => r.visibility === 'public');
+            document.getElementById('stat-total').textContent = publicRecords.length;
+            document.getElementById('stat-github').textContent = publicRecords.filter(r => r.source === 'GitHub' || r.source === 'Both').length;
+            document.getElementById('stat-zenodo').textContent = publicRecords.filter(r => r.doi || r.source === 'Zenodo' || r.source === 'Both').length;
+            document.getElementById('stat-tags').textContent = Object.keys(tagFreq).length;
+        }
+
+        function renderActiveFilters() {
+            const bar = document.getElementById('active-filters-bar');
+            const chips = document.getElementById('active-filter-chips');
+            const active = [];
+
+            if (state.query) active.push({ label: `Search: "${state.query}"`, clear: 'clearSearch()' });
+            if (state.domain) active.push({ label: `Domain: ${state.domain}`, clear: "clearField('domain')" });
+            if (state.year) active.push({ label: `Year: ${state.year}`, clear: "clearField('year')" });
+            if (state.language) active.push({ label: `Format: ${state.language}`, clear: "clearField('language')" });
+            if (state.tag) active.push({ label: `Tag: #${state.tag}`, clear: "clearField('tag')" });
+
+            if (active.length === 0) {
+                bar.classList.add('hidden');
+                bar.classList.remove('flex');
+                return;
+            }
+
+            bar.classList.remove('hidden');
+            bar.classList.add('flex');
+            chips.innerHTML = active.map(item => `
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-polar-100 dark:bg-polar-900/60 text-polar-800 dark:text-polar-200 border border-polar-200 dark:border-polar-800">
+                    ${escapeHtml(item.label)}
+                    <button type="button" onclick="${item.clear}" class="hover:text-rose-600" aria-label="Remove filter">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        function isNewRecord(dateStr) {
+            if (!dateStr) return false;
+            const diffDays = (Date.now() - new Date(dateStr).getTime()) / (1000 * 60 * 60 * 24);
+            return diffDays >= 0 && diffDays <= CATALOG_CONFIG.newBadgeDays;
+        }
+
+        function renderCatalog() {
+            renderCategoryTabs();
+            renderActiveFilters();
+
+            const records = getFilteredRecords();
+            const grid = document.getElementById('catalog-grid');
+            const emptyState = document.getElementById('empty-state');
+
+            // Heading & Count
+            const activeCatObj = CATALOG_CONFIG.categories.find(c => c.id === state.category);
+            document.getElementById('results-heading').textContent = state.query
+                ? `Search Results across ${activeCatObj ? activeCatObj.label : 'Catalog'}`
+                : (activeCatObj ? activeCatObj.label : 'All Resources');
+
+            const hiddenRestrictedZenodo = !state.curatorMode
+                ? allRecords.filter(r => r.visibility !== 'public' && (r.source === 'Zenodo' || r.source === 'Both')).length
+                : 0;
+            const restrictedNote = (state.category === 'zenodo' && hiddenRestrictedZenodo > 0)
+                ? ` • ${hiddenRestrictedZenodo} restricted archive skipped per Open Science Policy`
+                : '';
+
+            document.getElementById('results-subtext').textContent = `Showing ${records.length} ${records.length === 1 ? 'entry' : 'entries'} sorted by ${document.getElementById('sort-select').selectedOptions[0].text}${restrictedNote}`;
+
+            if (records.length === 0) {
+                grid.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Adjust Grid Columns for Card vs Compact List Mode
+            if (state.viewMode === 'list') {
+                grid.className = 'grid grid-cols-1 gap-4';
+            } else {
+                grid.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6';
+            }
+
+            grid.innerHTML = records.map(rec => buildRecordCard(rec)).join('');
+        }
+
+        function buildRecordCard(rec) {
+            const isNew = isNewRecord(rec.createdAt);
+            const isRestricted = rec.visibility !== 'public';
+
+            // Accent strip color by source
+            let accentBar = 'from-polar-600 to-sky-400';
+            let sourcePill = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700"><i class="fa-brands fa-github"></i> GitHub</span>`;
+
+            if (rec.source === 'Zenodo') {
+                accentBar = 'from-indigo-600 to-violet-400';
+                sourcePill = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800"><i class="fa-solid fa-box-archive"></i> Zenodo</span>`;
+            } else if (rec.source === 'Both') {
+                accentBar = 'from-polar-600 via-indigo-500 to-emerald-500';
+                sourcePill = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800"><i class="fa-brands fa-github"></i> + Zenodo</span>`;
+            }
+
+            const newBadge = isNew
+                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase tracking-wider bg-emerald-500 text-white">New</span>`
+                : '';
+
+            const visibilityBadge = isRestricted
+                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200 border border-amber-300 dark:border-amber-700"><i class="fa-solid fa-lock"></i> ${escapeHtml(rec.visibility)}</span>`
+                : '';
+
+            const archivedBadge = rec.archived
+                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">Archived</span>`
+                : '';
+
+            const doiBadge = rec.doi
+                ? `<a href="https://doi.org/${escapeHtml(rec.doi)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-50 dark:bg-violet-950/60 text-violet-700 dark:text-violet-300 border border-violet-200 dark:border-violet-800 hover:bg-violet-100 transition-colors" title="Open persistent Zenodo DOI">DOI</a>`
+                : '';
+
+            const tagsToShow = (rec.tags || []).slice(0, state.viewMode === 'list' ? 6 : 4);
+            const extraTagCount = Math.max(0, (rec.tags || []).length - tagsToShow.length);
+
+            const tagsHtml = tagsToShow.map(tag => `
+                <button type="button" onclick="toggleTagFilter('${escapeHtml(tag)}')" class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-polar-100 hover:text-polar-800 dark:hover:bg-polar-900/60 dark:hover:text-polar-200 transition-colors">
+                    #${escapeHtml(tag)}
+                </button>
+            `).join('') + (extraTagCount > 0 ? `<span class="px-2 py-0.5 text-[11px] font-medium text-slate-400">+${extraTagCount}</span>` : '');
+
+            const updatedLabel = formatShortDate(rec.updatedAt);
+
+            return `
+                <article class="group bg-white dark:bg-slate-900 border ${isRestricted ? 'border-amber-300 dark:border-amber-700/80 border-dashed' : 'border-slate-200 dark:border-slate-800'} rounded-2xl shadow-sm hover:shadow-lg hover:border-polar-300 dark:hover:border-polar-700 transition-all duration-200 flex flex-col overflow-hidden">
+                    <!-- Top Color Accent Bar -->
+                    <div class="h-1.5 w-full bg-gradient-to-r ${accentBar}"></div>
+
+                    <div class="p-5 flex-1 flex flex-col">
+                        <!-- Top Badges Row -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                ${sourcePill}
+                                ${doiBadge}
+                                ${newBadge}
+                                ${visibilityBadge}
+                                ${archivedBadge}
+                            </div>
+                            <span class="text-xs font-semibold text-slate-400 dark:text-slate-500">${escapeHtml(String(rec.year))}</span>
+                        </div>
+
+                        <!-- Domain Subtitle (Result Attribution) -->
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-polar-600 dark:text-polar-400 mb-1">
+                            ${escapeHtml(rec.domain)} &bull; ${escapeHtml(rec.resourceType)}
+                        </div>
+
+                        <!-- Card Title -->
+                        <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug mb-2 group-hover:text-polar-700 dark:group-hover:text-polar-300 transition-colors">
+                            <button type="button" onclick="openRecordModal('${escapeHtml(rec.id)}')" class="text-left hover:underline focus:outline-none">
+                                ${escapeHtml(rec.displayTitle || rec.title)}
+                            </button>
+                        </h3>
+
+                        <!-- Truncated Description -->
+                        <p class="text-sm text-slate-600 dark:text-slate-400 line-clamp-3 leading-relaxed mb-4">
+                            ${escapeHtml(rec.description)}
+                        </p>
+
+                        <!-- Metadata Strip -->
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-slate-500 dark:text-slate-400 mb-4 mt-auto">
+                            <span class="inline-flex items-center gap-1.5">
+                                <span class="w-2 h-2 rounded-full bg-polar-500"></span>
+                                ${escapeHtml(rec.language || 'Resource')}
+                            </span>
+                            ${rec.license ? `<span class="inline-flex items-center gap-1"><i class="fa-solid fa-scale-balanced text-[11px]"></i> ${escapeHtml(rec.license)}</span>` : ''}
+                            ${rec.stars > 0 ? `<span class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-semibold"><i class="fa-solid fa-star text-[11px]"></i> ${rec.stars}</span>` : ''}
+                            ${rec.version ? `<span class="inline-flex items-center gap-1 font-mono text-[11px] text-emerald-600 dark:text-emerald-400">${escapeHtml(rec.version)}</span>` : ''}
+                        </div>
+
+                        <!-- Keyword Pills -->
+                        <div class="flex flex-wrap gap-1.5 pt-3 border-t border-slate-100 dark:border-slate-800">
+                            ${tagsHtml}
+                        </div>
+                    </div>
+
+                    <!-- Card Action Footer -->
+                    <div class="px-5 py-3 bg-slate-50/80 dark:bg-slate-800/40 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                        <span class="text-[11px] text-slate-400 dark:text-slate-500 truncate">Updated ${updatedLabel}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${rec.githubUrl ? `<a href="${escapeHtml(rec.githubUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition-colors" title="View on GitHub"><i class="fa-brands fa-github"></i></a>` : ''}
+                            ${rec.zenodoUrl ? `<a href="${escapeHtml(rec.zenodoUrl)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 transition-colors" title="View on Zenodo"><i class="fa-solid fa-box-archive"></i></a>` : ''}
+                            <button type="button" onclick="openRecordModal('${escapeHtml(rec.id)}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-polar-600 hover:bg-polar-700 text-white transition-colors">
+                                Details &amp; Cite
+                            </button>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        /**
+         * =============================================================
+         * 8. RECORD DETAILS MODAL & CITATION GENERATOR
+         * =============================================================
+         */
+        let activeModalCitations = { apa: '', bibtex: '' };
+
+        function copyModalCitation(format) {
+            if (format === 'bibtex') {
+                copyTextToClipboard(activeModalCitations.bibtex, 'BibTeX copied!');
+            } else {
+                copyTextToClipboard(activeModalCitations.apa, 'APA citation copied!');
+            }
+        }
+
+        function openRecordModal(recordId) {
+            const rec = allRecords.find(r => r.id === recordId);
+            if (!rec) return;
+
+            document.getElementById('modal-title').textContent = rec.displayTitle || rec.title;
+            document.getElementById('modal-badges').innerHTML = `
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-polar-100 dark:bg-polar-900/70 text-polar-800 dark:text-polar-200">${escapeHtml(rec.source)}</span>
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">${escapeHtml(rec.domain)}</span>
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200">${escapeHtml(rec.visibility.toUpperCase())}</span>
+                ${rec.doi ? `<a href="https://doi.org/${escapeHtml(rec.doi)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-0.5 rounded-md text-xs font-bold bg-indigo-100 dark:bg-indigo-900/60 text-indigo-800 dark:text-indigo-200 hover:underline">DOI: ${escapeHtml(rec.doi)}</a>` : ''}
+            `;
+
+            const authorsStr = (rec.authors && rec.authors.length) ? rec.authors.join(', ') : 'NSF HDR iHARP Institute';
+            const apaCitation = `${authorsStr} (${rec.year}). ${rec.displayTitle || rec.title}${rec.version ? ` (${rec.version})` : ''} [${rec.resourceType}]. NSF HDR iHARP Institute. ${rec.doi ? `https://doi.org/${rec.doi}` : (rec.githubUrl || 'https://iharp.umbc.edu/')}`;
+
+            const bibKey = `iharp_${(rec.title || 'resource').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 14)}_${rec.year}`;
+            const bibtexCitation = `@software{${bibKey},\n  author    = {${authorsStr}},\n  title     = {{${rec.displayTitle || rec.title}}},\n  year      = {${rec.year}},\n  publisher = {NSF HDR iHARP Institute}${rec.doi ? `,\n  doi       = {${rec.doi}}` : ''}${rec.githubUrl ? `,\n  url       = {${rec.githubUrl}}` : ''}\n}`;
+
+            activeModalCitations = { apa: apaCitation, bibtex: bibtexCitation };
+
+            document.getElementById('modal-body').innerHTML = `
+                <!-- Full Description -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Abstract &amp; Scope</h4>
+                    <p class="text-sm text-slate-700 dark:text-slate-200 leading-relaxed">${escapeHtml(rec.description)}</p>
+                </div>
+
+                <!-- Structured Metadata Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Authors / Contributors</div>
+                        <div class="text-sm font-medium text-slate-800 dark:text-slate-100">${escapeHtml(authorsStr)}</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Technical Details</div>
+                        <div class="text-sm font-medium text-slate-800 dark:text-slate-100">
+                            ${escapeHtml(rec.language || 'N/A')} &bull; License: ${escapeHtml(rec.license || 'Open')}
+                            ${rec.fileSize ? ` &bull; Size: ${escapeHtml(rec.fileSize)}` : ''}
+                        </div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Repository Identifier</div>
+                        <div class="text-sm font-mono text-slate-800 dark:text-slate-100 break-all">${escapeHtml(rec.title)}</div>
+                    </div>
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
+                        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">Timeline</div>
+                        <div class="text-sm font-medium text-slate-800 dark:text-slate-100">
+                            Created: ${formatShortDate(rec.createdAt)} &bull; Updated: ${formatShortDate(rec.updatedAt)}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Keywords -->
+                <div class="space-y-2">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Discoverability Keywords</h4>
+                    <div class="flex flex-wrap gap-1.5">
+                        ${(rec.tags || []).map(t => `
+                            <button type="button" onclick="closeModal('detail-modal'); toggleTagFilter('${escapeHtml(t)}');" class="px-3 py-1 rounded-full text-xs font-medium bg-polar-50 dark:bg-polar-950/60 text-polar-700 dark:text-polar-300 border border-polar-200 dark:border-polar-800 hover:bg-polar-100 transition-colors">
+                                #${escapeHtml(t)}
+                            </button>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Citation Box (APA + BibTeX) -->
+                <div class="rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-4 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                            <i class="fa-solid fa-quote-left text-polar-600 mr-1.5"></i>Cite This Artifact
+                        </h4>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="copyModalCitation('apa')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-600 transition-colors">
+                                Copy APA
+                            </button>
+                            <button type="button" onclick="copyModalCitation('bibtex')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-polar-600 hover:bg-polar-700 text-white transition-colors">
+                                Copy BibTeX
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900/80 p-3 rounded-lg border border-slate-200 dark:border-slate-700 leading-relaxed">${escapeHtml(apaCitation)}</p>
+                </div>
+
+                <!-- External Action Buttons -->
+                <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
+                    ${rec.githubUrl ? `
+                        <a href="${escapeHtml(rec.githubUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-100 text-white dark:text-slate-900 text-sm font-semibold transition-colors">
+                            <i class="fa-brands fa-github"></i> Open GitHub Repo
+                        </a>
+                    ` : ''}
+                    ${rec.zenodoUrl ? `
+                        <a href="${escapeHtml(rec.zenodoUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition-colors">
+                            <i class="fa-solid fa-box-archive"></i> Open Zenodo Archive
+                        </a>
+                    ` : ''}
+                </div>
+            `;
+
+            document.getElementById('detail-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function openImportModal() {
+            if (!state.curatorUnlocked) {
+                openCuratorAuthModal();
+                showToast('Import Data is restricted to authorized iHARP curators.', 'info');
+                return;
+            }
+            document.getElementById('import-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function openGovernanceModal() {
+            document.getElementById('governance-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function openCuratorAuthModal() {
+            document.getElementById('curator-auth-modal').classList.remove('hidden');
+            document.getElementById('passcode-hash-helper').classList.toggle('hidden', !state.curatorUnlocked);
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        /**
+         * =============================================================
+         * 8B. CURATOR ACCESS CONTROL (Passcode + GitHub Org Verification)
+         * =============================================================
+         */
+        async function sha256Hex(message) {
+            const data = new TextEncoder().encode(message);
+            const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+            return Array.from(new Uint8Array(hashBuffer))
+                .map(b => b.toString(16).padStart(2, '0'))
+                .join('');
+        }
+
+        function restoreCuratorSession() {
+            try {
+                const saved = sessionStorage.getItem('iharp_curator_session');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && parsed.unlocked) {
+                        state.curatorUnlocked = true;
+                        state.curatorUser = parsed.user || 'Curator';
+                    }
+                }
+            } catch (e) {
+                // Ignore storage restrictions
+            }
+            applyCuratorUiState();
+        }
+
+        function applyCuratorUiState() {
+            const importBtn = document.getElementById('import-data-btn');
+            const lockBtn = document.getElementById('curator-lock-btn');
+            const lockLabel = document.getElementById('curator-lock-label');
+            const curatorToggleWrap = document.getElementById('curator-toggle-wrap');
+            const hashHelper = document.getElementById('passcode-hash-helper');
+
+            if (state.curatorUnlocked) {
+                importBtn.classList.remove('hidden');
+                importBtn.classList.add('inline-flex');
+                lockBtn.classList.remove('hidden');
+                lockBtn.classList.add('inline-flex');
+                lockLabel.textContent = state.curatorUser ? `${state.curatorUser} (Lock)` : 'Curator (Lock)';
+                curatorToggleWrap.classList.remove('hidden');
+                curatorToggleWrap.classList.add('inline-flex');
+                if (hashHelper) hashHelper.classList.remove('hidden');
+            } else {
+                importBtn.classList.add('hidden');
+                importBtn.classList.remove('inline-flex');
+                lockBtn.classList.add('hidden');
+                lockBtn.classList.remove('inline-flex');
+                curatorToggleWrap.classList.add('hidden');
+                curatorToggleWrap.classList.remove('inline-flex');
+                if (hashHelper) hashHelper.classList.add('hidden');
+
+                // Force exit Curator Follow-Up Mode when locked
+                state.curatorMode = false;
+                const toggleEl = document.getElementById('toggle-curator');
+                if (toggleEl) toggleEl.checked = false;
+                const banner = document.getElementById('curator-banner');
+                if (banner) banner.classList.add('hidden');
+            }
+        }
+
+        async function unlockWithPasscode(event) {
+            event.preventDefault();
+            const input = document.getElementById('curator-passcode-input');
+            const candidate = (input.value || '').trim();
+            if (!candidate) {
+                showToast('Please enter the curator passcode.', 'error');
+                return;
+            }
+
+            let authorized = false;
+            if (CATALOG_CONFIG.curatorPasscodeSha256) {
+                const candidateHash = await sha256Hex(candidate);
+                authorized = candidateHash.toLowerCase() === CATALOG_CONFIG.curatorPasscodeSha256.toLowerCase();
+            } else if (CATALOG_CONFIG.defaultCuratorPasscode) {
+                authorized = candidate === CATALOG_CONFIG.defaultCuratorPasscode;
+            }
+
+            if (!authorized) {
+                showToast('Incorrect curator passcode.', 'error');
+                return;
+            }
+
+            input.value = '';
+            state.curatorUnlocked = true;
+            state.curatorUser = 'Authorized Curator';
+            try {
+                sessionStorage.setItem('iharp_curator_session', JSON.stringify({ unlocked: true, user: state.curatorUser }));
+            } catch (e) {}
+
+            applyCuratorUiState();
+            closeModal('curator-auth-modal');
+            showToast('Curator tools unlocked for this session (Import Data & Curator Mode enabled).', 'success');
+        }
+
+        async function unlockWithGitHubToken(event) {
+            event.preventDefault();
+            const input = document.getElementById('curator-gh-token-input');
+            const btn = document.getElementById('curator-gh-verify-btn');
+            const token = (input.value || '').trim();
+
+            if (!token) {
+                showToast('Please paste a GitHub Personal Access Token.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Verifying...';
+
+            try {
+                const headers = { 'Authorization': `Bearer ${token}` };
+                const userRes = await fetch('https://api.github.com/user', { headers });
+                if (!userRes.ok) throw new Error('Invalid GitHub token.');
+                const user = await userRes.json();
+
+                // Verify user is an active member of the iharp-institute organization
+                const orgRes = await fetch(`https://api.github.com/user/memberships/orgs/${CATALOG_CONFIG.githubOrg}`, { headers });
+                let isMember = orgRes.ok;
+
+                // Fallback check if fine-grained PAT does not expose read:org membership endpoint
+                if (!isMember) {
+                    const orgsRes = await fetch('https://api.github.com/user/orgs', { headers });
+                    if (orgsRes.ok) {
+                        const orgs = await orgsRes.json();
+                        isMember = Array.isArray(orgs) && orgs.some(o => (o.login || '').toLowerCase() === CATALOG_CONFIG.githubOrg.toLowerCase());
+                    }
+                }
+
+                if (!isMember) {
+                    throw new Error(`GitHub account @${user.login} is not a verified member of ${CATALOG_CONFIG.githubOrg}.`);
+                }
+
+                input.value = '';
+                state.curatorUnlocked = true;
+                state.curatorUser = `@${user.login}`;
+                state.githubToken = token;
+                try {
+                    sessionStorage.setItem('iharp_curator_session', JSON.stringify({ unlocked: true, user: state.curatorUser }));
+                } catch (e) {}
+
+                applyCuratorUiState();
+                closeModal('curator-auth-modal');
+                showToast(`Verified @${user.login} (${CATALOG_CONFIG.githubOrg})! Syncing full org catalog...`, 'success');
+                syncLiveApis(true);
+            } catch (err) {
+                showToast(err.message || 'GitHub verification failed.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Verify Org';
+            }
+        }
+
+        function lockCuratorTools() {
+            state.curatorUnlocked = false;
+            state.curatorUser = null;
+            state.githubToken = null;
+            try {
+                sessionStorage.removeItem('iharp_curator_session');
+            } catch (e) {}
+            applyCuratorUiState();
+            populateFilterDropdowns();
+            renderCatalog();
+            showToast('Curator tools locked. Returned to public view.', 'info');
+            // Re-sync public-only repos cleanly
+            syncLiveApis(false);
+        }
+
+        async function generateAndCopyPasscodeHash() {
+            const input = document.getElementById('new-passcode-input');
+            const secret = (input.value || '').trim();
+            if (secret.length < 6) {
+                showToast('Please enter a passcode with at least 6 characters.', 'error');
+                return;
+            }
+            const hash = await sha256Hex(secret);
+            copyTextToClipboard(hash, 'SHA-256 hash copied! Paste it into CATALOG_CONFIG.curatorPasscodeSha256.');
+            input.value = '';
+        }
+
+        function openGovernanceModal() {
+            document.getElementById('governance-modal').classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.add('hidden');
+            document.body.style.overflow = '';
+        }
+
+        /**
+         * =============================================================
+         * 9. INTERACTION HELPERS & UTILITIES
+         * =============================================================
+         */
+        function selectCategory(catId) {
+            state.category = catId;
+            syncUrlHashState();
+            renderCatalog();
+        }
+
+        function toggleTagFilter(tag) {
+            state.tag = (state.tag.toLowerCase() === tag.toLowerCase()) ? '' : tag;
+            syncUrlHashState();
+            populateFilterDropdowns();
+            renderCatalog();
+        }
+
+        function clearSearch() {
+            state.query = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            syncUrlHashState();
+            renderCatalog();
+        }
+
+        function clearField(field) {
+            state[field] = '';
+            const map = { domain: 'filter-domain', year: 'filter-year', language: 'filter-language' };
+            if (map[field]) document.getElementById(map[field]).value = '';
+            syncUrlHashState();
+            populateFilterDropdowns();
+            renderCatalog();
+        }
+
+        function resetAllFilters() {
+            state.category = 'all';
+            state.query = '';
+            state.domain = '';
+            state.year = '';
+            state.language = '';
+            state.tag = '';
+            state.sort = 'updated';
+
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            document.getElementById('filter-domain').value = '';
+            document.getElementById('filter-year').value = '';
+            document.getElementById('filter-language').value = '';
+            document.getElementById('sort-select').value = 'updated';
+
+            syncUrlHashState();
+            populateFilterDropdowns();
+            renderCatalog();
+        }
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            const gridBtn = document.getElementById('view-grid-btn');
+            const listBtn = document.getElementById('view-list-btn');
+            const activeCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm transition-all';
+            const inactiveCls = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-all';
+
+            gridBtn.className = mode === 'grid' ? activeCls : inactiveCls;
+            listBtn.className = mode === 'list' ? activeCls : inactiveCls;
+            renderCatalog();
+        }
+
+        function copyShareableUrl() {
+            syncUrlHashState();
+            copyTextToClipboard(window.location.href, 'Shareable filter URL copied to clipboard!');
+        }
+
+        function exportCatalogJson() {
+            const payload = {
+                catalog: 'iHARP Open Science Catalog',
+                exportedAt: new Date().toISOString(),
+                totalRecords: getFilteredRecords().length,
+                records: getFilteredRecords()
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'iharp_catalog_export.json';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast(`Exported ${payload.totalRecords} filtered records to JSON!`, 'success');
+        }
+
+        // Safe iFrame-compatible clipboard copy using document.execCommand('copy')
+        function copyTextToClipboard(text, successMessage) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMessage || 'Copied to clipboard!', 'success');
+            } catch (err) {
+                showToast('Could not copy automatically. Please copy manually.', 'error');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-polar-900 text-white dark:bg-slate-800 dark:border dark:border-slate-700'
+            };
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-medium ${colors[type] || colors.info} transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(8px)';
+                setTimeout(() => toast.remove(), 300);
+            }, 3400);
+        }
+
+        function formatShortDate(dateStr) {
+            if (!dateStr) return 'N/A';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return String(dateStr);
+            return d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+    </script>
+</body>
+</html>
